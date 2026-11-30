@@ -691,11 +691,48 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Configure background ambient audio element volume on mount without remounting or resetting src
+  // Configure background ambient audio element volume and preload in-memory Blob URL for instant seeking
+  const audioBlobLoadedRef = React.useRef(false);
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = 0.25;
     }
+
+    let cancelled = false;
+    let objectUrl = null;
+
+    fetch('/MMW-2.mp3')
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (cancelled || !blob || !audioRef.current) return;
+        objectUrl = URL.createObjectURL(blob);
+        const audio = audioRef.current;
+        const wasPlaying = !audio.paused;
+        const targetTime =
+          pendingSeekRef.current !== null && Number.isFinite(pendingSeekRef.current)
+            ? pendingSeekRef.current
+            : audio.currentTime;
+
+        audioBlobLoadedRef.current = true;
+        audio.src = objectUrl;
+        audio.volume = 0.25;
+        if (targetTime > 0) {
+          pendingSeekRef.current = targetTime;
+        }
+        audio.load();
+        if (wasPlaying) {
+          audio.play().catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
   }, []);
 
   const getValidAudioDuration = () => {
@@ -709,24 +746,43 @@ function App() {
     return 2305.515;
   };
 
+  const applyPendingAudioSeek = () => {
+    const audio = audioRef.current;
+    if (!audio || pendingSeekRef.current === null || !Number.isFinite(pendingSeekRef.current)) {
+      return;
+    }
+    if (audio.readyState >= 1) {
+      const targetTime = pendingSeekRef.current;
+      try {
+        audio.currentTime = targetTime;
+        setAudioCurrentTime(targetTime);
+        if (Math.abs(audio.currentTime - targetTime) <= 1.5) {
+          pendingSeekRef.current = null;
+        }
+      } catch (_) {}
+    }
+  };
+
   const handleAudioLoadedMetadata = () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       setAudioDuration(audio.duration);
     }
-    if (pendingSeekRef.current !== null && Number.isFinite(pendingSeekRef.current)) {
-      const targetTime = pendingSeekRef.current;
-      pendingSeekRef.current = null;
-      audio.currentTime = targetTime;
-      setAudioCurrentTime(targetTime);
-    }
+    applyPendingAudioSeek();
   };
 
   const handleAudioTimeUpdate = () => {
     const audio = audioRef.current;
-    if (!audio || isScrubbingAudioRef.current) return;
-    if (pendingSeekRef.current !== null) return;
+    if (!audio) return;
+    if (pendingSeekRef.current !== null && Number.isFinite(pendingSeekRef.current)) {
+      if (Math.abs(audio.currentTime - pendingSeekRef.current) <= 1.5) {
+        pendingSeekRef.current = null;
+      } else {
+        applyPendingAudioSeek();
+        return;
+      }
+    }
     setAudioCurrentTime(audio.currentTime);
     if (Number.isFinite(audio.duration) && audio.duration > 0) {
       setAudioDuration(audio.duration);
@@ -741,6 +797,7 @@ function App() {
       setAudioPlaying(false);
     } else {
       audio.play().then(() => {
+        applyPendingAudioSeek();
         setAudioPlaying(true);
       }).catch((err) => {
         console.warn('Audio playback was deferred until user click.', err);
@@ -748,60 +805,34 @@ function App() {
     }
   };
 
-  const seekAudioFromClientX = (trackElement, clientX, shouldAutoPlay = true) => {
+  const handleWaveformClick = (e) => {
     const audio = audioRef.current;
-    if (!audio || !trackElement) return;
-    const rect = trackElement.getBoundingClientRect();
+    if (!audio) return;
+    const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width) return;
 
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const duration = getValidAudioDuration();
     if (!Number.isFinite(duration) || duration <= 0) return;
 
     const targetTime = ratio * duration;
+    pendingSeekRef.current = targetTime;
     setAudioCurrentTime(targetTime);
 
     if (audio.readyState >= 1) {
-      pendingSeekRef.current = null;
-      audio.currentTime = targetTime;
-    } else {
-      pendingSeekRef.current = targetTime;
+      try {
+        audio.currentTime = targetTime;
+        if (Math.abs(audio.currentTime - targetTime) <= 1.5) {
+          pendingSeekRef.current = null;
+        }
+      } catch (_) {}
     }
 
-    if (shouldAutoPlay && audio.paused) {
+    if (audio.paused) {
       audio.play().then(() => {
-        if (pendingSeekRef.current !== null && audio.readyState >= 1) {
-          audio.currentTime = pendingSeekRef.current;
-          pendingSeekRef.current = null;
-        } else if (audio.readyState >= 1 && Math.abs(audio.currentTime - targetTime) > 1.5) {
-          audio.currentTime = targetTime;
-        }
+        applyPendingAudioSeek();
         setAudioPlaying(true);
       }).catch(() => {});
-    }
-  };
-
-  const handleWaveformClick = (e) => {
-    seekAudioFromClientX(e.currentTarget, e.clientX, true);
-  };
-
-  const handleWaveformPointerDown = (e) => {
-    isScrubbingAudioRef.current = true;
-    if (e.currentTarget.setPointerCapture && e.pointerId !== undefined) {
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch (_) {}
-    }
-    seekAudioFromClientX(e.currentTarget, e.clientX, true);
-  };
-
-  const handleWaveformPointerUp = (e) => {
-    if (!isScrubbingAudioRef.current) return;
-    isScrubbingAudioRef.current = false;
-    if (e.currentTarget.releasePointerCapture && e.pointerId !== undefined) {
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch (_) {}
     }
   };
 
@@ -812,13 +843,9 @@ function App() {
     const duration = getValidAudioDuration();
     setHoverSeekPercent(ratio * 100);
     setHoverSeekTime(ratio * duration);
-    if (isScrubbingAudioRef.current) {
-      seekAudioFromClientX(e.currentTarget, e.clientX, false);
-    }
   };
 
   const handleWaveformMouseLeave = () => {
-    isScrubbingAudioRef.current = false;
     setHoverSeekTime(null);
   };
 
@@ -1203,11 +1230,12 @@ function App() {
             <div className="music-player-container">
               <audio
                 ref={audioRef}
-                src="/MMW-2.mp3"
+                src={import.meta.env.PROD ? '/api/audio' : '/MMW-2.mp3'}
                 preload="metadata"
                 loop
                 onLoadedMetadata={handleAudioLoadedMetadata}
                 onDurationChange={handleAudioLoadedMetadata}
+                onCanPlay={applyPendingAudioSeek}
                 onTimeUpdate={handleAudioTimeUpdate}
                 onPlay={() => setAudioPlaying(true)}
                 onPause={() => setAudioPlaying(false)}
@@ -1236,10 +1264,6 @@ function App() {
               <div 
                 className={`header-mini-waveform ${audioPlaying ? 'playing' : ''}`}
                 onClick={handleWaveformClick}
-                onPointerDown={handleWaveformPointerDown}
-                onPointerUp={handleWaveformPointerUp}
-                onPointerCancel={handleWaveformPointerUp}
-                onPointerMove={handleWaveformMouseMove}
                 onMouseMove={handleWaveformMouseMove}
                 onMouseLeave={handleWaveformMouseLeave}
                 title="Click or drag anywhere on waveform to select section of the mix"
