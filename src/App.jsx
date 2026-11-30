@@ -692,7 +692,8 @@ function App() {
   }, []);
 
   // Configure background ambient audio element volume and preload in-memory Blob URL for instant seeking
-  const audioBlobLoadedRef = React.useRef(false);
+  const blobUrlRef = React.useRef(null);
+  const usingBlobUrlRef = React.useRef(false);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -707,22 +708,35 @@ function App() {
       .then((blob) => {
         if (cancelled || !blob || !audioRef.current) return;
         objectUrl = URL.createObjectURL(blob);
+        blobUrlRef.current = objectUrl;
         const audio = audioRef.current;
-        const wasPlaying = !audio.paused;
-        const targetTime =
-          pendingSeekRef.current !== null && Number.isFinite(pendingSeekRef.current)
-            ? pendingSeekRef.current
-            : audio.currentTime;
 
-        audioBlobLoadedRef.current = true;
-        audio.src = objectUrl;
-        audio.volume = 0.25;
-        if (targetTime > 0) {
-          pendingSeekRef.current = targetTime;
-        }
-        audio.load();
-        if (wasPlaying) {
-          audio.play().catch(() => {});
+        // If audio is paused or has a pending seek that was reset to 0 by static server, switch to Blob URL now
+        const hasUnfulfilledSeek =
+          pendingSeekRef.current !== null &&
+          Number.isFinite(pendingSeekRef.current) &&
+          Math.abs(audio.currentTime - pendingSeekRef.current) > 1.5;
+
+        if (audio.paused || hasUnfulfilledSeek) {
+          const wasPlaying = !audio.paused;
+          const targetTime =
+            pendingSeekRef.current !== null && Number.isFinite(pendingSeekRef.current)
+              ? pendingSeekRef.current
+              : audio.currentTime;
+
+          usingBlobUrlRef.current = true;
+          audio.src = objectUrl;
+          audio.volume = 0.25;
+          if (targetTime > 0) {
+            pendingSeekRef.current = targetTime;
+          }
+          audio.load();
+          if (wasPlaying) {
+            audio.play().then(() => {
+              applyPendingAudioSeek();
+              setAudioPlaying(true);
+            }).catch(() => {});
+          }
         }
       })
       .catch(() => {});
@@ -796,6 +810,11 @@ function App() {
       audio.pause();
       setAudioPlaying(false);
     } else {
+      if (blobUrlRef.current && !usingBlobUrlRef.current && audio.currentTime === 0) {
+        usingBlobUrlRef.current = true;
+        audio.src = blobUrlRef.current;
+        audio.volume = 0.25;
+      }
       audio.play().then(() => {
         applyPendingAudioSeek();
         setAudioPlaying(true);
@@ -818,6 +837,19 @@ function App() {
     const targetTime = ratio * duration;
     pendingSeekRef.current = targetTime;
     setAudioCurrentTime(targetTime);
+
+    // If the in-memory Blob URL is ready and not yet active on the element, switch to it so seeking is 100% local in memory
+    if (blobUrlRef.current && !usingBlobUrlRef.current) {
+      usingBlobUrlRef.current = true;
+      audio.src = blobUrlRef.current;
+      audio.volume = 0.25;
+      audio.load();
+      audio.play().then(() => {
+        applyPendingAudioSeek();
+        setAudioPlaying(true);
+      }).catch(() => {});
+      return;
+    }
 
     if (audio.readyState >= 1) {
       try {
@@ -1230,7 +1262,7 @@ function App() {
             <div className="music-player-container">
               <audio
                 ref={audioRef}
-                src={import.meta.env.PROD ? '/api/audio' : '/MMW-2.mp3'}
+                src="/MMW-2.mp3"
                 preload="metadata"
                 loop
                 onLoadedMetadata={handleAudioLoadedMetadata}
