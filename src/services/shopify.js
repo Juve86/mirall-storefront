@@ -6,13 +6,21 @@
  * 2. Premium Balearic Fragrance Mock mode (default fallback with elegant Unsplash imagery)
  */
 
-const RAW_SHOPIFY_DOMAIN = import.meta.env.VITE_SHOPIFY_DOMAIN || 'mirallperfums.myshopify.com';
-const SHOPIFY_DOMAIN = RAW_SHOPIFY_DOMAIN
+const RAW_SHOPIFY_DOMAIN = import.meta.env.VITE_SHOPIFY_DOMAIN || 'wtrbm9-c0.myshopify.com';
+const CLEANED_SHOPIFY_DOMAIN = RAW_SHOPIFY_DOMAIN
   .trim()
   .replace(/^https?:\/\//i, '')
   .replace(/^www\./i, '')
   .replace(/\/+$/, '');
-const STOREFRONT_TOKEN = (import.meta.env.VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN || '1e103130e85a6af72a0597f689c3e80b').trim();
+const SHOPIFY_DOMAIN =
+  !CLEANED_SHOPIFY_DOMAIN || CLEANED_SHOPIFY_DOMAIN.toLowerCase() === 'mirallperfums.myshopify.com'
+    ? 'wtrbm9-c0.myshopify.com'
+    : CLEANED_SHOPIFY_DOMAIN;
+const STOREFRONT_TOKEN = (
+  import.meta.env.VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN ||
+  import.meta.env.VITE_STOREFRONT_TOKEN ||
+  '1e103130e85a6af72a0597f689c3e80b'
+).trim();
 const API_VERSION = '2025-01';
 export const CART_ID_STORAGE_KEY = 'mirall_shopify_cart_id';
 
@@ -48,7 +56,7 @@ const MOCK_PRODUCTS = [
     volume: '30ml',
     concentration: 'Aigua de Perfum',
     magazineImage: '/images/no_1_dolc_fosc_magazine.jpg',
-    variants: [{ id: 'var-1', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877049860192', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-2',
@@ -70,7 +78,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, CITRAL, GERANIOL, CITRONELLOL, FARNESOL.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-2', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877110022240', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-3',
@@ -92,7 +100,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, EUGENOL, CITRAL, GERANIOL, CITRONELLOL, ISOEUGENOL, BENZYL BENZOATE..',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-3', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877135614048', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-4',
@@ -113,7 +121,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, CITRONELLOL, GERANIOL, COUMARIN, CITRAL, BENZYL ALCOHOL, FARNESOL, EUGENOL.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-4', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877148328032', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-5',
@@ -135,7 +143,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, COUMARIN, ALPHA-ISOMETHYL IONONE, AMYL CINNAMAL, BENZYL ALCOHOL, EUGENOL, FARNESOL, GERANIOL, CITRAL, ISOEUGENOL..',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-5', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877152653408', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-6',
@@ -157,7 +165,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, BENZYL SALICYLATE, HYDROXYCITRONELLAL, ALPHA-ISOMETHYL IONONE, CITRAL, GERANIOL, CITRONELLOL, COUMARIN, FARNESOL, BENZYL ALCOHOL, BENZYL BENZOATE.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-6', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877153570912', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-7',
@@ -178,7 +186,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, COUMARIN, LINALOOL, LIMONENE, BENZYL BENZOATE, GERANIOL, CITRONELLOL, BENZYL SALICYLATE, FARNESOL, CITRAL, EUGENOL, BENZYL ALCOHOL, ISOEUGENOL.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-7', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877153636448', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-8',
@@ -199,7 +207,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, VANILLIN, COUMARIN, LIMONENE, LINALOOL, BENZYL BENZOATE, CINNAMAL, EUGENOL, ANISYL ALCOHOL, EVERNIA PRUNASTRI (OAKMOSS) EXTRACT, EVERNIA FURFURACEA (TREEMOSS) EXTRACT, BENZYL CINNAMATE, GERANIOL, CITRAL, FARNESOL, BENZYL ALCOHOL, ISOEUGENOL, CINNAMYL ALCOHOL',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-8', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877158551648', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-9',
@@ -220,7 +228,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, LIMONENE, LINALOOL, ALPHA-ISOMETHYL IONONE, COUMARIN, GERANIOL, CITRONELLOL, CITRAL, ISOEUGENOL, FARNESOL, BENZYL ALCOHOL, BENZYL BENZOATE.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-9', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877160976480', title: '30ml', price: { amount: '118.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-10',
@@ -242,7 +250,7 @@ const MOCK_PRODUCTS = [
     inciIngredients: 'ALCOHOL DENAT., PARFUM (FRAGRANCE), WATER, BENZYL SALICYLATE, LINALOOL, LIMONENE, BENZYL BENZOATE, GERANIOL, ANISYL ALCOHOL, FARNESOL, CITRONELLOL, ISOEUGENOL, BENZYL ALCOHOL, CITRAL, EUGENOL.',
     volume: '30ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-10', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877163008096', title: '30ml', price: { amount: '123.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-12',
@@ -260,7 +268,7 @@ const MOCK_PRODUCTS = [
     },
     volume: '5 × 2ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-12', title: '5 × 2ml', price: { amount: '48.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877165301856', title: '5 × 2ml', price: { amount: '48.0', currencyCode: 'USD' }, availableForSale: true }]
   },
   {
     id: 'mirall-prod-11',
@@ -278,7 +286,7 @@ const MOCK_PRODUCTS = [
     },
     volume: '5 × 2ml',
     concentration: 'Aigua de Perfum',
-    variants: [{ id: 'var-11', title: '5 × 2ml', price: { amount: '48.0', currencyCode: 'USD' }, availableForSale: true }]
+    variants: [{ id: 'gid://shopify/ProductVariant/67877166219360', title: '5 × 2ml', price: { amount: '48.0', currencyCode: 'USD' }, availableForSale: true }]
   }
 ];
 
