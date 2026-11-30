@@ -650,7 +650,7 @@
 
 .quick-add-btn:hover {
   width: 112px;
-  background: #ffffff;
+  background: #F5F3EE;
   border: 1px solid rgba(0, 0, 0, 0.07);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.07), 0 4px 14px rgba(0, 0, 0, 0.08);
 }
