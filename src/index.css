@@ -1,0 +1,346 @@
+/* MIRALL — Luxury Balearic Fragrances Design System */
+
+/* Estilo Regular font */
+@font-face {
+  font-family: 'Estilo Regular';
+  font-weight: 400;
+  font-style: normal;
+  src: url('/fonts/EstiloRegular.otf') format('opentype'),
+       local('Estilo Regular'),
+       local('Estilo-Regular'),
+       local('Estilo');
+}
+
+@font-face {
+  font-family: 'Estilo';
+  font-weight: 400;
+  font-style: normal;
+  src: url('/fonts/EstiloRegular.otf') format('opentype'),
+       local('Estilo Regular'),
+       local('Estilo-Regular'),
+       local('Estilo');
+}
+
+@font-face {
+  font-family: 'Estilo Pro';
+  font-weight: 400;
+  font-style: normal;
+  src: url('/fonts/EstiloRegular.otf') format('opentype'),
+       local('Estilo Regular'),
+       local('Estilo-Regular'),
+       local('Estilo');
+}
+
+/* Neue Haas Grotesk local mappings */
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 400;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayRoman.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 400;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayRomanItalic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 500;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayMediu.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 500;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayMediumItalic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 700;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 700;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayBoldItalic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 300;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayLight.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 300;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayLightItalic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 100;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayXXThin.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 100;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayXXThinItalic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 200;
+  font-style: normal;
+  src: url('/fonts/NeueHaasDisplayThin.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk';
+  font-weight: 200;
+  font-style: italic;
+  src: url('/fonts/NeueHaasDisplayThinItalic.ttf') format('truetype');
+}
+
+:root {
+  /* Fonts */
+  --font-display: 'Estilo Regular', 'Estilo', 'Estilo Pro', 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Neue Haas Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Colors - White Luxury Palette with Balearic Earth accents */
+  --color-bg-white: #ffffff;
+  --color-bg-chalk: #ffffff; /* Warm white overrides to pure white */
+  --color-bg-sand: #ffffff;  /* Warm stone/sand overrides to pure white */
+  --color-text-charcoal: #111111; /* Off-black */
+  --color-text-muted: #555555;
+  --color-text-light: #888888;
+  --color-gold: #c2a884; /* Soft Balearic sun gold */
+  --color-gold-hover: #b0936e;
+  --color-border-subtle: #eaeaea;
+  --color-border-dark: #111111;
+  --color-error: #b83232;
+  
+  /* Layout */
+  --max-width: 1440px;
+  --header-height: 54px;
+  --header-height-mobile: 44px;
+
+  /* Timing & Transitions */
+  --transition-smooth: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+  --transition-fast: all 0.2s ease-out;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  background-color: var(--color-bg-white);
+  color: var(--color-text-charcoal);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+/* Typography & Headings */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--color-text-charcoal);
+}
+
+h1 {
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+p {
+  color: var(--color-text-muted);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
+.font-serif-italic {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 300;
+}
+
+.text-uppercase-tracked {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg-white);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-light);
+}
+
+/* Standard Layout Containers */
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 40px;
+}
+@media (max-width: 768px) {
+  .container {
+    padding: 0 20px;
+  }
+}
+
+/* Custom UI Components & Utilities */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-text-charcoal);
+  color: var(--color-bg-white);
+  border: 1px solid var(--color-text-charcoal);
+  padding: 16px 36px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-gold);
+  transform: translateY(100%);
+  transition: var(--transition-smooth);
+  z-index: 1;
+}
+
+.btn-primary:hover::before {
+  transform: translateY(0);
+}
+
+.btn-primary > span {
+  position: relative;
+  z-index: 2;
+}
+
+.btn-primary:hover {
+  color: var(--color-bg-white);
+  border-color: var(--color-gold);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--color-text-charcoal);
+  border: 1px solid var(--color-border-dark);
+  padding: 15px 36px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-text-charcoal);
+  color: var(--color-bg-white);
+}
+
+/* Animations */
+@keyframes slideLeft {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 1s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+/* Fine-line luxury borders and details */
+.editorial-border-top {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 40px;
+}
+
+.editorial-border-bottom {
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding-bottom: 40px;
+}
+
+.editorial-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
