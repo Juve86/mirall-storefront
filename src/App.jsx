@@ -137,24 +137,28 @@ const HERO_SLIDES = [
   {
     id: 'hero-1',
     src: '/images/banner_1.jpg',
+    mobileSrc: '/images/banner_mobile_1.webp',
     fallback: '/images/hero.jpg',
     alt: 'MIRALL Balearic Editorial Banner 1'
   },
   {
     id: 'hero-2',
     src: '/images/banner_2.jpg',
+    mobileSrc: '/images/banner_mobile_2.webp',
     fallback: '/images/banner 2.jpg',
     alt: 'MIRALL Balearic Editorial Banner 2'
   },
   {
     id: 'hero-3',
     src: '/images/banner_3.jpg',
+    mobileSrc: '/images/banner_mobile_3.webp',
     fallback: '/images/banner 3.jpg',
     alt: 'MIRALL Balearic Editorial Banner 3'
   },
   {
     id: 'hero-4',
     src: '/images/banner_4.jpg',
+    mobileSrc: '/images/banner_mobile_4.webp',
     fallback: '/images/banner 4.jpg',
     alt: 'MIRALL Balearic Editorial Banner 4'
   }
@@ -337,7 +341,7 @@ const CollectionCarousel = ({
         <div className="carousel-card-viewport">
           <div 
             key={currentProduct.id} 
-            className="product-card carousel-product-card animate-fade-in"
+            className="product-card carousel-product-card mobile-active-card animate-fade-in"
             onClick={() => onSelectProduct(currentProduct)}
           >
             <div className="product-card-image-wrapper">
@@ -1197,6 +1201,16 @@ function App() {
 
   const catalogProducts = getCatalogProducts();
 
+  const getCatalogStepMetrics = (el) => {
+    const card = el.querySelector('.catalog-scroll-card');
+    const cardWidth = card ? card.offsetWidth : el.clientWidth || 240;
+    const computedStyle = typeof window !== 'undefined' ? window.getComputedStyle(el) : null;
+    const gap = computedStyle ? (parseFloat(computedStyle.columnGap || computedStyle.gap) || 0) : 16;
+    const itemStep = Math.max(1, cardWidth + gap);
+    const visibleCards = Math.max(1, Math.round((el.clientWidth + gap) / itemStep));
+    return { cardWidth, gap, itemStep, visibleCards };
+  };
+
   const updateCatalogScrollMetrics = useCallback(() => {
     if (!catalogScrollRef.current) return;
     const el = catalogScrollRef.current;
@@ -1205,13 +1219,15 @@ function App() {
       setScrollProgress({ current: 1, total: 1 });
       return;
     }
-    const card = el.querySelector('.catalog-scroll-card');
-    const cardWidth = card ? card.offsetWidth : 240;
-    const gap = 16;
-    const itemStep = cardWidth + gap;
-    const visibleCards = Math.max(1, Math.round(el.clientWidth / itemStep));
+    const { itemStep, visibleCards } = getCatalogStepMetrics(el);
     const totalItems = catalogProducts.length;
     const totalPages = Math.max(1, Math.ceil(totalItems / visibleCards));
+    if (visibleCards === 1) {
+      const currentIdx = Math.round(el.scrollLeft / itemStep);
+      const currentPage = Math.min(totalPages, Math.max(1, currentIdx + 1));
+      setScrollProgress({ current: currentPage, total: totalPages });
+      return;
+    }
     const pageFraction = el.scrollLeft / maxScroll;
     const currentPage = Math.min(totalPages, Math.max(1, Math.round(pageFraction * (totalPages - 1)) + 1));
     setScrollProgress({ current: currentPage, total: totalPages });
@@ -1231,17 +1247,20 @@ function App() {
   const handleCatalogPrev = () => {
     if (!catalogScrollRef.current) return;
     const el = catalogScrollRef.current;
-    const card = el.querySelector('.catalog-scroll-card');
-    const scrollAmount = card ? (card.offsetWidth + 16) * 5 : el.clientWidth;
-    el.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    const { itemStep, visibleCards } = getCatalogStepMetrics(el);
+    const currentIdx = Math.round(el.scrollLeft / itemStep);
+    const targetIdx = Math.max(0, currentIdx - visibleCards);
+    el.scrollTo({ left: targetIdx * itemStep, behavior: 'smooth' });
   };
 
   const handleCatalogNext = () => {
     if (!catalogScrollRef.current) return;
     const el = catalogScrollRef.current;
-    const card = el.querySelector('.catalog-scroll-card');
-    const scrollAmount = card ? (card.offsetWidth + 16) * 5 : el.clientWidth;
-    el.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    const { itemStep, visibleCards } = getCatalogStepMetrics(el);
+    const currentIdx = Math.round(el.scrollLeft / itemStep);
+    const maxIdx = Math.max(0, catalogProducts.length - visibleCards);
+    const targetIdx = Math.min(maxIdx, currentIdx + visibleCards);
+    el.scrollTo({ left: targetIdx * itemStep, behavior: 'smooth' });
   };
 
   return (
@@ -1274,11 +1293,22 @@ function App() {
                 onError={() => console.warn('Background audio failed to load: /MMW-2.mp3')}
                 style={{ display: 'none' }}
               />
-              {!audioPlaying && audioCurrentTime === 0 && (
-                <span className="music-prompt-text">
-                  {musicPromptIndex === 0 ? t.musicPrompt1 : t.musicPrompt2}
-                </span>
-              )}
+              {!audioPlaying && audioCurrentTime === 0 && (() => {
+                const promptText = musicPromptIndex === 0 ? t.musicPrompt1 : t.musicPrompt2;
+                const words = (promptText || '').trim().split(/\s+/);
+                const splitIdx = Math.floor(words.length / 2);
+                return (
+                  <span className="music-prompt-text">
+                    {words.length > 1 ? (
+                      <>
+                        {words.slice(0, splitIdx).join(' ')}
+                        <br className="mobile-prompt-break" />{' '}
+                        {words.slice(splitIdx).join(' ')}
+                      </>
+                    ) : promptText}
+                  </span>
+                );
+              })()}
               <button 
                 className="music-toggle-btn" 
                 onClick={toggleAudio}
@@ -1369,12 +1399,17 @@ function App() {
                   key={slide.id}
                   className={`hero-slide-wrapper ${index === heroSlideIndex ? 'active' : ''}`}
                 >
-                  <SafeImage 
-                    src={slide.src} 
-                    fallback={slide.fallback} 
-                    alt={slide.alt} 
-                    className="hero-bg" 
-                  />
+                  <picture>
+                    {slide.mobileSrc && (
+                      <source media="(max-width: 768px)" srcSet={slide.mobileSrc} />
+                    )}
+                    <SafeImage 
+                      src={slide.src} 
+                      fallback={slide.fallback} 
+                      alt={slide.alt} 
+                      className="hero-bg" 
+                    />
+                  </picture>
                 </div>
               ))}
 
@@ -1479,18 +1514,19 @@ function App() {
                   ref={catalogScrollRef}
                   onScroll={updateCatalogScrollMetrics}
                 >
-                  {catalogProducts.map((product) => {
+                  {catalogProducts.map((product, index) => {
                     const isDiscoverySet = product.id === 'mirall-prod-11' || product.id === 'mirall-prod-12';
                     const mainImg = product.images?.[0]?.url || '';
                     const hoverImg = product.images?.[1]?.url || mainImg;
+                    const isActiveMobileCard = index === scrollProgress.current - 1;
                     
                     const fallbackMain = getFallbackImage(product.id, 0);
                     const fallbackHover = getFallbackImage(product.id, 1);
 
                     return (
                       <div 
-                        key={product.id} 
-                        className="catalog-scroll-card product-card animate-fade-in"
+                        key={`${activeCatalogTab}-${product.id}`} 
+                        className={`catalog-scroll-card product-card animate-fade-in ${isActiveMobileCard ? 'mobile-active-card' : ''}`}
                         onClick={() => openProductDetails(product)}
                       >
                         <div className="product-card-image-wrapper">
