@@ -3394,6 +3394,373 @@
 }
 
 /* -------------------------------------------------------------
+ * CUSTOMER IMPRESSIONS (Live Supabase Reviews + Inline Composer)
+ * ------------------------------------------------------------- */
+.impressions-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.impressions-header-meta {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(20, 15, 15, 0.62);
+}
+
+.impressions-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 20px;
+}
+
+.impressions-summary-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.impressions-aggregate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.impressions-aggregate-score {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 500;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  color: #140F0F;
+}
+
+.impressions-aggregate-count {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 200;
+  font-size: 0.8rem;
+  color: rgba(20, 15, 15, 0.65);
+}
+
+.impressions-muted-note {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 200;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: rgba(20, 15, 15, 0.65);
+}
+
+.impressions-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.impression-star-svg {
+  display: block;
+}
+
+.impressions-share-trigger {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #140F0F;
+  padding: 2px 0;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 400;
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #140F0F;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+  white-space: nowrap;
+}
+
+.impressions-share-trigger:hover {
+  opacity: 0.65;
+}
+
+.impressions-confirmation {
+  background-color: #F5F3EE;
+  border: 1px solid rgba(20, 15, 15, 0.14);
+  padding: 14px 16px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #140F0F;
+}
+
+.impressions-error-note {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-error);
+  margin: 0;
+}
+
+/* Inline Minimalist Composer */
+.impressions-form-panel {
+  background-color: #F5F3EE;
+  border: 1px solid rgba(20, 15, 15, 0.12);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.impressions-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.impressions-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.impressions-form-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #140F0F;
+}
+
+.impressions-label-hint {
+  font-weight: 200;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.72rem;
+  color: rgba(20, 15, 15, 0.58);
+}
+
+.impressions-rating-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.impressions-rating-btn {
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.impressions-rating-btn:hover {
+  transform: scale(1.08);
+}
+
+.impressions-rating-readout {
+  margin-left: 8px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.78rem;
+  color: rgba(20, 15, 15, 0.72);
+}
+
+.impressions-input,
+.impressions-textarea {
+  width: 100%;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 15, 15, 0.18);
+  border-radius: 0;
+  padding: 9px 11px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #140F0F;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.impressions-input:focus,
+.impressions-textarea:focus {
+  border-color: #140F0F;
+}
+
+.impressions-textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.impressions-textarea::placeholder {
+  color: rgba(20, 15, 15, 0.42);
+}
+
+.impressions-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.impressions-pill-btn {
+  background-color: transparent;
+  border: 1px solid rgba(20, 15, 15, 0.22);
+  border-radius: 0;
+  padding: 5px 10px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: #140F0F;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.impressions-pill-btn:hover {
+  border-color: #140F0F;
+}
+
+.impressions-pill-btn.selected {
+  background-color: #140F0F;
+  border-color: #140F0F;
+  color: #F5F3EE;
+}
+
+.impressions-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.impressions-submit-btn {
+  background-color: #140F0F;
+  color: #F5F3EE;
+  border: 1px solid #140F0F;
+  padding: 10px 22px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 400;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+}
+
+.impressions-submit-btn:hover:not(:disabled) {
+  background-color: #F5F3EE;
+  color: #140F0F;
+}
+
+.impressions-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Approved Impressions Entries */
+.impressions-list {
+  gap: 18px;
+}
+
+.impression-entry {
+  gap: 6px;
+}
+
+.impression-entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 6px 12px;
+}
+
+.impression-entry-heading-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.impression-entry-title {
+  margin: 0;
+  color: #140F0F;
+}
+
+.impression-entry-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 200;
+  font-style: italic;
+  font-size: 0.78rem;
+  color: rgba(20, 15, 15, 0.62);
+}
+
+.impression-verified-badge {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #140F0F;
+  background-color: #F5F3EE;
+  border: 1px solid rgba(20, 15, 15, 0.14);
+  padding: 1px 6px;
+}
+
+.impression-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.impression-tag {
+  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: #140F0F;
+  background-color: #F5F3EE;
+  border: 1px solid rgba(20, 15, 15, 0.1);
+  padding: 2px 8px;
+}
+
+.impression-entry-body {
+  line-height: 1.65;
+  color: rgba(20, 15, 15, 0.8);
+  white-space: pre-line;
+}
+
+@media (max-width: 600px) {
+  .impressions-form-panel {
+    padding: 16px;
+  }
+
+  .impressions-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .impressions-submit-btn {
+    width: 100%;
+  }
+}
+
+/* -------------------------------------------------------------
  * MAGAZINE EDITORIAL INGREDIENTS PAGE
  * ------------------------------------------------------------- */
 .magazine-page-ingredients {

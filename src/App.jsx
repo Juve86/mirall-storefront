@@ -15,7 +15,7 @@ import {
 import { shopifyService } from './services/shopify';
 import './App.css';
 import { OurStory } from './pages/OurStory';
-import { getReviews } from './services/reviews';
+import { CustomerImpressions } from './components/CustomerImpressions';
 
 import { 
   TRANSLATIONS, 
@@ -2853,62 +2853,19 @@ function App() {
                 </div>
 
                 {/* Collapsible Accordion Section: Customer Impressions */}
-                {getReviews(selectedProduct.id).length > 0 && (
-                <div className="accordion-item">
-                  <button 
-                    className="accordion-header"
-                    onClick={() => setActiveAccordion(prev => ({ ...prev, customerImpressions: !prev.customerImpressions }))}
-                  >
-                    <span>{t.pdpCustomerImpressionsHeading || 'Customer Impressions'}</span>
-                    <span className="accordion-icon">
-                      {activeAccordion.customerImpressions ? <Minus size={14} /> : <Plus size={14} />}
-                    </span>
-                  </button>
-                  {activeAccordion.customerImpressions && (
-                    <div className="accordion-content animate-fade-in">
-                      <div className="accordion-notes-details-list">
-                        {getReviews(selectedProduct.id).map((review, idx, arr) => (
-                          <div 
-                            className="accordion-note-detail-item" 
-                            key={review.id}
-                            style={{
-                              width: '100%',
-                              paddingBottom: idx < arr.length - 1 ? '16px' : 0,
-                              borderBottom: idx < arr.length - 1 ? '1px solid var(--color-border-subtle)' : 'none'
-                            }}
-                          >
-                            <div style={{ 
-                              display: 'flex', 
-                              justifyContent: 'space-between', 
-                              alignItems: 'baseline', 
-                              width: '100%', 
-                              gap: '12px',
-                              marginBottom: '4px'
-                            }}>
-                              <h5 className="accordion-note-title" style={{ margin: 0 }}>
-                                {review.title}
-                              </h5>
-                              <span style={{
-                                fontFamily: "'Neue Haas Grotesk', var(--font-sans)",
-                                fontWeight: 200,
-                                fontStyle: 'italic',
-                                fontSize: '0.78rem',
-                                color: 'var(--color-text-muted)',
-                                whiteSpace: 'nowrap'
-                              }}>
-                                {review.author} · {review.location}
-                              </span>
-                            </div>
-                            <p className="accordion-note-desc" style={{ lineHeight: '1.6' }}>
-                              {review.text}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                )}
+                <CustomerImpressions
+                  product={selectedProduct}
+                  selectedVariant={selectedVariant}
+                  isOpen={activeAccordion.customerImpressions}
+                  onToggle={() =>
+                    setActiveAccordion(prev => ({
+                      ...prev,
+                      customerImpressions: !prev.customerImpressions
+                    }))
+                  }
+                  t={t}
+                  selectedLanguage={selectedLanguage}
+                />
               </div>
             </div>
           </div>
