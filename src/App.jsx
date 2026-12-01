@@ -111,6 +111,19 @@ const ALL_CATALOG_ORDER_IDS = [
   'mirall-prod-11'
 ];
 
+const BEST_SELLERS_PRODUCT_IDS = [
+  'mirall-prod-1',
+  'mirall-prod-6',
+  'mirall-prod-10',
+  'mirall-prod-3',
+  'mirall-prod-2',
+  'mirall-prod-9',
+  'mirall-prod-7',
+  'mirall-prod-4',
+  'mirall-prod-8',
+  'mirall-prod-5'
+];
+
 // EUR display is hidden until international currencies are set up in Shopify Markets.
 // Checkout charges in USD, so showing converted euro prices would mislead customers.
 const SHOW_EUR_OPTION = false;
@@ -528,7 +541,7 @@ function App() {
     customerImpressions: false
   });
   const [expandedNotes, setExpandedNotes] = useState({});
-  const [activeCatalogTab, setActiveCatalogTab] = useState('best-sellers');
+  const [activeCatalogTab, setActiveCatalogTab] = useState(null);
   const [scrollProgress, setScrollProgress] = useState({ current: 1, total: 3 });
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
   const catalogScrollRef = React.useRef(null);
@@ -1189,7 +1202,9 @@ function App() {
 
   const getCatalogProducts = () => {
     let ids = ALL_CATALOG_ORDER_IDS;
-    if (activeCatalogTab === 'feminine') {
+    if (activeCatalogTab === 'best-sellers') {
+      ids = BEST_SELLERS_PRODUCT_IDS;
+    } else if (activeCatalogTab === 'feminine') {
       ids = FEMININE_PRODUCT_IDS;
     } else if (activeCatalogTab === 'masculine') {
       ids = MASCULINE_PRODUCT_IDS;
@@ -1197,6 +1212,13 @@ function App() {
       ids = ['mirall-prod-12', 'mirall-prod-11'];
     }
     return ids.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+  };
+
+  const handleCatalogFilterClick = (tab) => {
+    setActiveCatalogTab((prev) => (prev === tab ? null : tab));
+    if (catalogScrollRef.current) {
+      catalogScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+    }
   };
 
   const catalogProducts = getCatalogProducts();
@@ -1242,7 +1264,7 @@ function App() {
       clearTimeout(timer);
       window.removeEventListener('resize', updateCatalogScrollMetrics);
     };
-  }, [updateCatalogScrollMetrics]);
+  }, [updateCatalogScrollMetrics, activeCatalogTab]);
 
   const handleCatalogPrev = () => {
     if (!catalogScrollRef.current) return;
@@ -1438,40 +1460,32 @@ function App() {
                   <button
                     type="button"
                     className={`catalog-filter-btn ${activeCatalogTab === 'best-sellers' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveCatalogTab('best-sellers');
-                      if (catalogScrollRef.current) catalogScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
-                    }}
+                    aria-pressed={activeCatalogTab === 'best-sellers'}
+                    onClick={() => handleCatalogFilterClick('best-sellers')}
                   >
                     {t.tabBestSellers}
                   </button>
                   <button
                     type="button"
                     className={`catalog-filter-btn ${activeCatalogTab === 'feminine' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveCatalogTab('feminine');
-                      if (catalogScrollRef.current) catalogScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
-                    }}
+                    aria-pressed={activeCatalogTab === 'feminine'}
+                    onClick={() => handleCatalogFilterClick('feminine')}
                   >
                     {t.tabFeminine}
                   </button>
                   <button
                     type="button"
                     className={`catalog-filter-btn ${activeCatalogTab === 'masculine' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveCatalogTab('masculine');
-                      if (catalogScrollRef.current) catalogScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
-                    }}
+                    aria-pressed={activeCatalogTab === 'masculine'}
+                    onClick={() => handleCatalogFilterClick('masculine')}
                   >
                     {t.tabMasculine}
                   </button>
                   <button
                     type="button"
                     className={`catalog-filter-btn ${activeCatalogTab === 'sets' ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveCatalogTab('sets');
-                      if (catalogScrollRef.current) catalogScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
-                    }}
+                    aria-pressed={activeCatalogTab === 'sets'}
+                    onClick={() => handleCatalogFilterClick('sets')}
                   >
                     {t.tabDiscoverySets}
                   </button>
@@ -1525,7 +1539,7 @@ function App() {
 
                     return (
                       <div 
-                        key={`${activeCatalogTab}-${product.id}`} 
+                        key={`${activeCatalogTab || 'all'}-${product.id}`} 
                         className={`catalog-scroll-card product-card animate-fade-in ${isActiveMobileCard ? 'mobile-active-card' : ''}`}
                         onClick={() => openProductDetails(product)}
                       >
