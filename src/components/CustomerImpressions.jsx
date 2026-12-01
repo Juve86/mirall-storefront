@@ -618,14 +618,17 @@ export function CustomerImpressions({
                       </div>
                       <span className="impression-entry-meta">
                         <span>{entry.reviewer_name}</span>
-                        {entry.verified_buyer && (
-                          <span className="impression-verified-badge">
-                            {t.pdpImpressionsVerified || 'Verified Buyer'}
-                          </span>
+                        {entry.verified_buyer === true && (
+                          <>
+                            <span className="impression-meta-dot" aria-hidden="true">·</span>
+                            <span className="impression-verified-badge">
+                              {t.pdpImpressionsVerified || 'Confirmed Purchase'}
+                            </span>
+                          </>
                         )}
                         {formattedDate && (
                           <>
-                            <span aria-hidden="true">·</span>
+                            <span className="impression-meta-dot" aria-hidden="true">·</span>
                             <time dateTime={entry.created_at}>{formattedDate}</time>
                           </>
                         )}

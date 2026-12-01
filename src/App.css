@@ -3710,16 +3710,20 @@
   color: rgba(20, 15, 15, 0.62);
 }
 
+.impression-meta-dot {
+  font-style: normal;
+  color: rgba(20, 15, 15, 0.35);
+}
+
 .impression-verified-badge {
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-style: normal;
   font-weight: 400;
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #140F0F;
-  background-color: #F5F3EE;
-  border: 1px solid rgba(20, 15, 15, 0.14);
-  padding: 1px 6px;
+  color: rgba(20, 15, 15, 0.6);
+  line-height: 1;
 }
 
 .impression-tags-row {
