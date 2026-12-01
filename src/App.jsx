@@ -12,7 +12,14 @@ import {
   Volume2,
   VolumeX
 } from 'lucide-react';
-import { shopifyService } from './services/shopify';
+import {
+  shopifyService,
+  SAMPLE_FRAGRANCE_OPTIONS,
+  SELECT_SAMPLE_LABEL,
+  NO_SAMPLE_VALUE,
+  buildSampleAttributes,
+  extractSampleFromAttributes
+} from './services/shopify';
 import './App.css';
 import { OurStory } from './pages/OurStory';
 import { CustomerImpressions } from './components/CustomerImpressions';
@@ -520,6 +527,7 @@ function App() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [selectedSample, setSelectedSample] = useState('');
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [loading, setLoading] = useState(true);
   const [audioPlaying, setAudioPlaying] = useState(false);
@@ -912,6 +920,19 @@ function App() {
   };
 
   // Helper to hydrate or sync local cart state from a live Shopify Cart object
+  const isDiscoverySetProduct = (product) =>
+    Boolean(
+      product &&
+        (product.id === 'mirall-prod-11' ||
+          product.id === 'mirall-prod-12' ||
+          (product.handle || '').toLowerCase().includes('discovery-set'))
+    );
+
+  const getCartItemKey = (item) =>
+    item?.lineId ||
+    item?.clientKey ||
+    `${item?.variant?.id || ''}::${item?.sample || 'none'}`;
+
   const syncFromShopifyCart = useCallback((shopifyCart, prodList) => {
     if (!shopifyCart) return;
     if (shopifyCart.checkoutUrl) {
@@ -942,11 +963,14 @@ function App() {
           };
         const matchedVariant =
           matchedProduct.variants?.find((v) => v.id === merch.id) || merch;
+        const isDiscovery = isDiscoverySetProduct(matchedProduct);
         return {
           lineId: node.id,
+          clientKey: node.id,
           product: matchedProduct,
           variant: matchedVariant,
-          quantity: node.quantity
+          quantity: node.quantity,
+          sample: isDiscovery ? null : extractSampleFromAttributes(node.attributes)
         };
       })
       .filter(Boolean);
@@ -993,6 +1017,7 @@ function App() {
     setActiveImageIndex(0);
     setSelectedVariant(product.variants[0] || null);
     setQuantity(1);
+    setSelectedSample('');
     setExpandedNotes({});
     setActiveAccordion({
       inspiration: false,
@@ -1062,23 +1087,45 @@ function App() {
   }, [selectedProduct]);
 
   // Add to cart (optimistic UI + live Shopify cartCreate / cartLinesAdd)
-  const addToCart = async (product, variant, qty) => {
+  const addToCart = async (product, variant, qty, chosenSample = '') => {
     if (!variant || variant.availableForSale === false) return;
-    
+
+    const isDiscovery = isDiscoverySetProduct(product);
+    const attributes = isDiscovery ? [] : buildSampleAttributes(chosenSample);
+    const canonicalSample = isDiscovery ? null : (attributes[0]?.value || '');
+    const displaySample = isDiscovery
+      ? null
+      : (chosenSample === NO_SAMPLE_VALUE ? NO_SAMPLE_VALUE : canonicalSample);
+    const optimisticKey = `${variant.id}::${canonicalSample || 'none'}`;
+
     setCart((prevCart) => {
-      const existingItemIndex = prevCart.findIndex(
-        (item) => item.variant.id === variant.id
-      );
+      const existingItemIndex = prevCart.findIndex((item) => {
+        const itemCanonicalSample = isDiscoverySetProduct(item.product)
+          ? null
+          : (buildSampleAttributes(item.sample)[0]?.value || '');
+        return item.variant.id === variant.id && itemCanonicalSample === canonicalSample;
+      });
 
       if (existingItemIndex > -1) {
         const newCart = [...prevCart];
         newCart[existingItemIndex] = {
           ...newCart[existingItemIndex],
-          quantity: newCart[existingItemIndex].quantity + qty
+          quantity: newCart[existingItemIndex].quantity + qty,
+          sample: displaySample
         };
         return newCart;
       } else {
-        return [...prevCart, { product, variant, quantity: qty }];
+        return [
+          ...prevCart,
+          {
+            lineId: null,
+            clientKey: optimisticKey,
+            product,
+            variant,
+            quantity: qty,
+            sample: displaySample
+          }
+        ];
       }
     });
 
@@ -1086,60 +1133,102 @@ function App() {
     setCartOpen(true);
 
     try {
-      const updatedShopifyCart = await shopifyService.addLinesToCart(variant.id, qty);
+      const updatedShopifyCart = await shopifyService.addLinesToCart(
+        variant.id,
+        qty,
+        attributes
+      );
       if (updatedShopifyCart) {
-        if (updatedShopifyCart.checkoutUrl) {
-          setShopifyCheckoutUrl(updatedShopifyCart.checkoutUrl);
+        syncFromShopifyCart(updatedShopifyCart, products);
+        if (!isDiscovery && chosenSample === NO_SAMPLE_VALUE) {
+          setCart((prev) =>
+            prev.map((item) =>
+              item.variant.id === variant.id && !item.sample
+                ? { ...item, sample: NO_SAMPLE_VALUE }
+                : item
+            )
+          );
         }
-        const edges = updatedShopifyCart.lines?.edges || [];
-        setCart((prevCart) =>
-          prevCart.map((item) => {
-            const matchedEdge = edges.find(
-              (e) => e.node?.merchandise?.id === item.variant.id
-            );
-            return matchedEdge
-              ? { ...item, lineId: matchedEdge.node.id, quantity: matchedEdge.node.quantity }
-              : item;
-          })
-        );
       }
     } catch (err) {
       console.error('Failed syncing Add to Cart with Shopify:', err);
     }
   };
 
-  // Update item quantity in cart
-  const updateCartQty = async (variantId, newQty) => {
-    const targetItem = cart.find((item) => item.variant.id === variantId);
+  // Update item quantity in cart (scoped to exact cart line so distinct sample selections stay separate)
+  const updateCartQty = async (targetItem, newQty) => {
+    const targetKey = getCartItemKey(targetItem);
 
     if (newQty <= 0) {
-      setCart((prev) => prev.filter((item) => item.variant.id !== variantId));
+      setCart((prev) => prev.filter((item) => getCartItemKey(item) !== targetKey));
       if (targetItem?.lineId) {
         const updated = await shopifyService.removeCartLines([targetItem.lineId]);
-        if (updated?.checkoutUrl) setShopifyCheckoutUrl(updated.checkoutUrl);
+        if (updated) syncFromShopifyCart(updated, products);
       }
     } else {
       setCart((prev) =>
         prev.map((item) =>
-          item.variant.id === variantId ? { ...item, quantity: newQty } : item
+          getCartItemKey(item) === targetKey ? { ...item, quantity: newQty } : item
         )
       );
       if (targetItem?.lineId) {
-        const updated = await shopifyService.updateCartLines([
-          { id: targetItem.lineId, quantity: newQty }
-        ]);
-        if (updated?.checkoutUrl) setShopifyCheckoutUrl(updated.checkoutUrl);
+        const isDiscovery = isDiscoverySetProduct(targetItem.product);
+        const lineUpdate = {
+          id: targetItem.lineId,
+          quantity: newQty,
+          ...(isDiscovery ? {} : { attributes: buildSampleAttributes(targetItem.sample) })
+        };
+        const updated = await shopifyService.updateCartLines([lineUpdate]);
+        if (updated) syncFromShopifyCart(updated, products);
       }
     }
   };
 
-  // Remove from cart
-  const removeFromCart = async (variantId) => {
-    const targetItem = cart.find((item) => item.variant.id === variantId);
-    setCart((prev) => prev.filter((item) => item.variant.id !== variantId));
+  // Update complimentary 1ml sample selection on a 30ml bottle cart line
+  const updateCartItemSample = async (targetItem, nextSample) => {
+    if (!targetItem || isDiscoverySetProduct(targetItem.product)) return;
+    const targetKey = getCartItemKey(targetItem);
+    const normalizedSample = nextSample || '';
+    const attributes = buildSampleAttributes(normalizedSample);
+
+    setCart((prev) =>
+      prev.map((item) =>
+        getCartItemKey(item) === targetKey
+          ? { ...item, sample: normalizedSample }
+          : item
+      )
+    );
+
+    if (targetItem.lineId) {
+      const updated = await shopifyService.updateCartLines([
+        {
+          id: targetItem.lineId,
+          quantity: targetItem.quantity,
+          attributes
+        }
+      ]);
+      if (updated) {
+        syncFromShopifyCart(updated, products);
+        if (normalizedSample === NO_SAMPLE_VALUE) {
+          setCart((prev) =>
+            prev.map((item) =>
+              item.lineId === targetItem.lineId
+                ? { ...item, sample: NO_SAMPLE_VALUE }
+                : item
+            )
+          );
+        }
+      }
+    }
+  };
+
+  // Remove specific line from cart
+  const removeFromCart = async (targetItem) => {
+    const targetKey = getCartItemKey(targetItem);
+    setCart((prev) => prev.filter((item) => getCartItemKey(item) !== targetKey));
     if (targetItem?.lineId) {
       const updated = await shopifyService.removeCartLines([targetItem.lineId]);
-      if (updated?.checkoutUrl) setShopifyCheckoutUrl(updated.checkoutUrl);
+      if (updated) syncFromShopifyCart(updated, products);
     }
   };
 
@@ -1161,7 +1250,10 @@ function App() {
     try {
       const items = cart.map(item => ({
         variantId: item.variant.id,
-        quantity: item.quantity
+        quantity: item.quantity,
+        attributes: isDiscoverySetProduct(item.product)
+          ? []
+          : buildSampleAttributes(item.sample)
       }));
       
       const checkout = await shopifyService.createCheckout(items);
@@ -2651,6 +2743,31 @@ function App() {
 
               {/* Purchase Details */}
               <div className="purchase-section" style={{ margin: '15px 0 20px 0', borderTop: '1px solid var(--color-border-subtle)', paddingTop: '15px' }}>
+                {!isModalDiscoverySet && (
+                  <div className="sample-selector-field sample-selector-pdp">
+                    <label
+                      className="sample-selector-label"
+                      htmlFor="pdp-complimentary-sample"
+                    >
+                      COMPLIMENTARY 1ML SAMPLE
+                    </label>
+                    <select
+                      id="pdp-complimentary-sample"
+                      className="sample-select"
+                      value={selectedSample}
+                      onChange={(e) => setSelectedSample(e.target.value)}
+                    >
+                      <option value="">{SELECT_SAMPLE_LABEL}</option>
+                      {SAMPLE_FRAGRANCE_OPTIONS.map((fragrance) => (
+                        <option key={fragrance} value={fragrance}>
+                          {fragrance}
+                        </option>
+                      ))}
+                      <option value={NO_SAMPLE_VALUE}>{NO_SAMPLE_VALUE}</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className="purchase-actions">
                   <div className="quantity-selector">
                     <button 
@@ -2672,7 +2789,7 @@ function App() {
                   
                   <button 
                     className="btn-primary" 
-                    onClick={() => addToCart(selectedProduct, selectedVariant, quantity)}
+                    onClick={() => addToCart(selectedProduct, selectedVariant, quantity, selectedSample)}
                     disabled={!selectedVariant || !selectedVariant.availableForSale}
                   >
                     <span>
@@ -2904,12 +3021,21 @@ function App() {
                 <p className="cart-empty-message">{t.bagEmpty}</p>
               ) : (
                 cart.map((item) => {
+                  const itemKey = getCartItemKey(item);
                   const itemPrice = parseFloat(item.variant.price?.amount || item.variant.price || 0);
                   const fallbackImg = getFallbackImage(item.product.id, 0);
-                  const isDiscovery = item.product.id === 'mirall-prod-11' || item.product.id === 'mirall-prod-12';
+                  const isDiscovery = isDiscoverySetProduct(item.product);
+                  const rawVariantTitle = (item.variant?.title || '').trim();
+                  const variantSizeLabel =
+                    !rawVariantTitle || rawVariantTitle.toLowerCase() === 'default title'
+                      ? (item.product.volume || '30ml')
+                      : rawVariantTitle;
+                  const cartItemMeta = isDiscovery
+                    ? '5 × 2 ml · Aigua de Perfum'
+                    : `${variantSizeLabel} · Aigua de Perfum`;
 
                   return (
-                    <div key={item.variant.id} className="cart-item">
+                    <div key={itemKey} className="cart-item">
                       <div className="cart-item-image-wrapper">
                         <SafeImage 
                           src={item.product.images?.[0]?.url} 
@@ -2924,20 +3050,20 @@ function App() {
                           <h4 className="cart-item-title">{renderProductTitle(item.product.title)}</h4>
                           <button 
                             className="cart-item-remove-btn"
-                            onClick={() => removeFromCart(item.variant.id)}
+                            onClick={() => removeFromCart(item)}
                             aria-label="Remove item"
                           >
                             <X size={14} />
                           </button>
                         </div>
                         
-                        <p className="cart-item-meta">{item.variant.title} · {isDiscovery ? t.concentrationDiscovery : 'Aigua de Perfum'}</p>
+                        <p className="cart-item-meta">{cartItemMeta}</p>
                         
                         <div className="cart-item-footer">
                           <div className="cart-item-quantity">
                             <button 
                               className="cart-item-quantity-btn"
-                              onClick={() => updateCartQty(item.variant.id, item.quantity - 1)}
+                              onClick={() => updateCartQty(item, item.quantity - 1)}
                               aria-label="Decrease quantity"
                             >
                               <Minus size={10} />
@@ -2945,7 +3071,7 @@ function App() {
                             <span className="cart-item-quantity-value">{item.quantity}</span>
                             <button 
                               className="cart-item-quantity-btn"
-                              onClick={() => updateCartQty(item.variant.id, item.quantity + 1)}
+                              onClick={() => updateCartQty(item, item.quantity + 1)}
                               aria-label="Increase quantity"
                             >
                               <Plus size={10} />
@@ -2956,6 +3082,31 @@ function App() {
                             {getDisplayPrice(itemPrice * item.quantity)}
                           </span>
                         </div>
+
+                        {!isDiscovery && (
+                          <div className="sample-selector-field sample-selector-cart">
+                            <label
+                              className="sample-selector-label"
+                              htmlFor={`cart-sample-${itemKey}`}
+                            >
+                              COMPLIMENTARY 1ML SAMPLE
+                            </label>
+                            <select
+                              id={`cart-sample-${itemKey}`}
+                              className="sample-select sample-select-cart"
+                              value={item.sample || ''}
+                              onChange={(e) => updateCartItemSample(item, e.target.value)}
+                            >
+                              <option value="">{SELECT_SAMPLE_LABEL}</option>
+                              {SAMPLE_FRAGRANCE_OPTIONS.map((fragrance) => (
+                                <option key={fragrance} value={fragrance}>
+                                  {fragrance}
+                                </option>
+                              ))}
+                              <option value={NO_SAMPLE_VALUE}>{NO_SAMPLE_VALUE}</option>
+                            </select>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

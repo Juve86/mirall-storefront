@@ -23,6 +23,43 @@ const STOREFRONT_TOKEN = (
 ).trim();
 const API_VERSION = '2025-01';
 export const CART_ID_STORAGE_KEY = 'mirall_shopify_cart_id';
+export const COMPLIMENTARY_SAMPLE_ATTR_KEY = 'Complimentary 1ml Sample';
+export const SELECT_SAMPLE_LABEL = 'Select a sample';
+export const NO_SAMPLE_VALUE = 'No sample';
+
+export const SAMPLE_FRAGRANCE_OPTIONS = [
+  'Nº 1 - Dolç Fosc',
+  'Nº 2 - Llevant',
+  'Nº 3 - Oratge',
+  'Nº 4 - Caliu',
+  'Nº 5 - Fum Negre',
+  'Nº 6 - Núvol Dolç',
+  'Nº 7 - Vainilla Ombrívola',
+  'Nº 8 - Cirera Fosca',
+  'Nº 9 - Caló',
+  'Nº 10 - Flor de Nit'
+];
+
+export const buildSampleAttributes = (selectedSample) => {
+  const cleaned = (selectedSample || '').trim();
+  if (
+    !cleaned ||
+    cleaned.toLowerCase() === SELECT_SAMPLE_LABEL.toLowerCase() ||
+    cleaned.toLowerCase() === NO_SAMPLE_VALUE.toLowerCase()
+  ) {
+    return [];
+  }
+  return [{ key: COMPLIMENTARY_SAMPLE_ATTR_KEY, value: cleaned }];
+};
+
+export const extractSampleFromAttributes = (attributes) => {
+  if (!Array.isArray(attributes)) return '';
+  const match = attributes.find(
+    (attr) => attr?.key === COMPLIMENTARY_SAMPLE_ATTR_KEY && attr?.value
+  );
+  if (!match) return '';
+  return match.value.trim().replace(/^No\s+(\d+)/i, 'Nº $1');
+};
 
 const isLiveMode = !!(SHOPIFY_DOMAIN && STOREFRONT_TOKEN);
 
@@ -488,6 +525,10 @@ const CART_FIELDS_FRAGMENT = `
         node {
           id
           quantity
+          attributes {
+            key
+            value
+          }
           merchandise {
             ... on ProductVariant {
               id
@@ -781,12 +822,17 @@ export const shopifyService = {
     return cart;
   },
 
-  async addLinesToCart(variantId, quantity = 1) {
+  async addLinesToCart(variantId, quantity = 1, attributes = []) {
     if (!isLiveMode || !isShopifyGid(variantId)) {
       return null;
     }
 
-    const lines = [{ merchandiseId: variantId, quantity }];
+    const lineInput = {
+      merchandiseId: variantId,
+      quantity,
+      ...(Array.isArray(attributes) && attributes.length > 0 ? { attributes } : {})
+    };
+    const lines = [lineInput];
     const existingCartId = this.getStoredCartId();
 
     if (existingCartId) {
@@ -850,6 +896,10 @@ export const shopifyService = {
 
     try {
       const data = await shopifyFetch({ query, variables: { cartId, lines } });
+      const errors = data?.cartLinesUpdate?.userErrors;
+      if (errors && errors.length > 0) {
+        console.warn('cartLinesUpdate userErrors:', errors);
+      }
       return data?.cartLinesUpdate?.cart || null;
     } catch (e) {
       console.warn('Failed to update Shopify cart lines:', e);
@@ -902,7 +952,10 @@ export const shopifyService = {
       .filter(item => isShopifyGid(item.variantId))
       .map(item => ({
         merchandiseId: item.variantId,
-        quantity: item.quantity
+        quantity: item.quantity,
+        ...(Array.isArray(item.attributes) && item.attributes.length > 0
+          ? { attributes: item.attributes }
+          : {})
       }));
 
     if (lines.length === 0) {
