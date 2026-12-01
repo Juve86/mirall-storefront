@@ -17,19 +17,23 @@ const LOCALE_MAP = {
   FRA: 'fr-FR',
 };
 
-function formatImpressionDate(isoString, language = 'ENG') {
+function formatImpressionMonthYear(isoString, language = 'ENG') {
   if (!isoString) return '';
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
   try {
     return new Intl.DateTimeFormat(LOCALE_MAP[language] || 'en-US', {
-      month: 'short',
-      day: 'numeric',
+      month: 'long',
       year: 'numeric',
     }).format(date);
   } catch {
     return date.toLocaleDateString();
   }
+}
+
+function formatConciseSpecValue(value) {
+  if (!value) return '';
+  return String(value).replace(/\s*\([^)]*\)/g, '').trim();
 }
 
 function resolveAbsoluteUrl(url) {
@@ -77,7 +81,7 @@ function RatingGlyph({ filled, half = false, size = 12 }) {
   );
 }
 
-function RatingDisplay({ value, size = 11 }) {
+function RatingDisplay({ value, size = 12 }) {
   const safeVal = Number(value) || 0;
   return (
     <span
@@ -127,6 +131,7 @@ export function CustomerImpressions({
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewerName, setReviewerName] = useState('');
   const [reviewerEmail, setReviewerEmail] = useState('');
+  const [reviewerLocation, setReviewerLocation] = useState('');
   const [impressionTitle, setImpressionTitle] = useState('');
   const [longevity, setLongevity] = useState('');
   const [sillage, setSillage] = useState('');
@@ -143,6 +148,7 @@ export function CustomerImpressions({
     setHoverRating(0);
     setReviewerName('');
     setReviewerEmail('');
+    setReviewerLocation('');
     setImpressionTitle('');
     setLongevity('');
     setSillage('');
@@ -266,6 +272,7 @@ export function CustomerImpressions({
 
     const trimmedName = reviewerName.trim();
     const trimmedEmail = reviewerEmail.trim();
+    const trimmedLocation = reviewerLocation.trim();
     const trimmedBody = impressionBody.trim();
     const trimmedTitle = impressionTitle.trim();
 
@@ -292,6 +299,7 @@ export function CustomerImpressions({
         productHandle,
         reviewerName: trimmedName,
         reviewerEmail: trimmedEmail,
+        reviewerLocation: trimmedLocation || null,
         rating,
         longevity: longevity || null,
         sillage: sillage || null,
@@ -305,6 +313,7 @@ export function CustomerImpressions({
       setHoverRating(0);
       setReviewerName('');
       setReviewerEmail('');
+      setReviewerLocation('');
       setImpressionTitle('');
       setLongevity('');
       setSillage('');
@@ -316,37 +325,28 @@ export function CustomerImpressions({
     }
   };
 
-  const countLabel =
-    totalCount === 1
-      ? t.pdpImpressionsSingular || 'impression'
-      : t.pdpImpressionsPlural || 'impressions';
-
   const activeStarValue = hoverRating || rating;
 
   return (
     <div className="accordion-item impressions-accordion-item">
       <button
         type="button"
-        className="accordion-header"
+        className="accordion-header impressions-accordion-header"
         onClick={onToggle}
         aria-expanded={isOpen}
       >
-        <span>{t.pdpCustomerImpressionsHeading || 'Customer Impressions'}</span>
-        <span className="impressions-header-right">
-          {totalCount > 0 && averageRating !== null && (
-            <span className="impressions-header-meta">
-              {averageRating.toFixed(1)} · {totalCount}
-            </span>
-          )}
-          <span className="accordion-icon">
-            {isOpen ? <Minus size={14} /> : <Plus size={14} />}
-          </span>
+        <span>
+          {t.pdpCustomerImpressionsHeading || 'Customer Impressions'}
+          {!isOpen && totalCount > 0 ? ` (${totalCount})` : ''}
+        </span>
+        <span className="accordion-icon">
+          {isOpen ? <Minus size={14} /> : <Plus size={14} />}
         </span>
       </button>
 
       {isOpen && (
         <div className="accordion-content animate-fade-in impressions-content">
-          {/* Aggregate Summary & Share Trigger */}
+          {/* Quiet Summary & Share Trigger */}
           <div className="impressions-summary-bar">
             {isLoading ? (
               <span className="impressions-muted-note">
@@ -359,7 +359,7 @@ export function CustomerImpressions({
                 </span>
                 <RatingDisplay value={averageRating} size={12} />
                 <span className="impressions-aggregate-count">
-                  {totalCount} {countLabel}
+                  ({totalCount})
                 </span>
               </div>
             ) : (
@@ -481,21 +481,44 @@ export function CustomerImpressions({
                 </div>
               </div>
 
-              <div className="impressions-form-field">
-                <label
-                  className="impressions-form-label"
-                  htmlFor={`${formIdPrefix}-title`}
-                >
-                  {t.pdpImpressionsFormTitle || 'Title (optional)'}
-                </label>
-                <input
-                  id={`${formIdPrefix}-title`}
-                  type="text"
-                  className="impressions-input"
-                  value={impressionTitle}
-                  onChange={(e) => setImpressionTitle(e.target.value)}
-                  maxLength={160}
-                />
+              <div className="impressions-form-row">
+                <div className="impressions-form-field">
+                  <label
+                    className="impressions-form-label"
+                    htmlFor={`${formIdPrefix}-location`}
+                  >
+                    {t.pdpImpressionsFormLocation || 'City / Location (optional)'}
+                  </label>
+                  <input
+                    id={`${formIdPrefix}-location`}
+                    type="text"
+                    className="impressions-input"
+                    value={reviewerLocation}
+                    onChange={(e) => setReviewerLocation(e.target.value)}
+                    placeholder={
+                      t.pdpImpressionsFormLocationPlaceholder || 'e.g. Los Angeles'
+                    }
+                    maxLength={120}
+                    autoComplete="address-level2"
+                  />
+                </div>
+
+                <div className="impressions-form-field">
+                  <label
+                    className="impressions-form-label"
+                    htmlFor={`${formIdPrefix}-title`}
+                  >
+                    {t.pdpImpressionsFormTitle || 'Title (optional)'}
+                  </label>
+                  <input
+                    id={`${formIdPrefix}-title`}
+                    type="text"
+                    className="impressions-input"
+                    value={impressionTitle}
+                    onChange={(e) => setImpressionTitle(e.target.value)}
+                    maxLength={160}
+                  />
+                </div>
               </div>
 
               <div className="impressions-form-field">
@@ -584,75 +607,96 @@ export function CustomerImpressions({
             </form>
           )}
 
-          {/* Approved Impressions List */}
+          {/* Quiet 2-Column Editorial Impressions List */}
           {impressions.length > 0 && (
-            <div className="accordion-notes-details-list impressions-list">
-              {impressions.map((entry, idx, arr) => {
-                const formattedDate = formatImpressionDate(
+            <div className="impressions-list">
+              {impressions.map((entry) => {
+                const formattedMonthYear = formatImpressionMonthYear(
                   entry.created_at,
                   selectedLanguage
                 );
-                const hasTags = Boolean(entry.longevity || entry.sillage);
+                const locationText = (entry.reviewer_location || '').trim();
+                const attributionHeading = locationText
+                  ? `${entry.reviewer_name}, ${locationText}`
+                  : entry.reviewer_name;
+                const conciseLongevity = formatConciseSpecValue(entry.longevity);
+                const conciseSillage = formatConciseSpecValue(entry.sillage);
+                const hasSpecs = Boolean(conciseLongevity || conciseSillage);
 
                 return (
-                  <article
-                    className="accordion-note-detail-item impression-entry"
-                    key={entry.id}
-                    style={{
-                      width: '100%',
-                      paddingBottom: idx < arr.length - 1 ? '18px' : 0,
-                      borderBottom:
-                        idx < arr.length - 1
-                          ? '1px solid var(--color-border-subtle)'
-                          : 'none',
-                    }}
-                  >
-                    <div className="impression-entry-top">
-                      <div className="impression-entry-heading-group">
-                        <RatingDisplay value={entry.rating} size={11} />
-                        {entry.impression_title && (
-                          <h5 className="accordion-note-title impression-entry-title">
-                            {entry.impression_title}
-                          </h5>
-                        )}
+                  <article className="impression-card" key={entry.id}>
+                    {/* Left Column: Attribution */}
+                    <div className="impression-attribution">
+                      <div className="impression-author-line">
+                        {attributionHeading}
                       </div>
-                      <span className="impression-entry-meta">
-                        <span>{entry.reviewer_name}</span>
-                        {entry.verified_buyer === true && (
-                          <>
-                            <span className="impression-meta-dot" aria-hidden="true">·</span>
-                            <span className="impression-verified-badge">
+                      {(entry.verified_buyer === true || formattedMonthYear) && (
+                        <div className="impression-submeta-line">
+                          {entry.verified_buyer === true && (
+                            <span>
                               {t.pdpImpressionsVerified || 'Confirmed Purchase'}
                             </span>
-                          </>
-                        )}
-                        {formattedDate && (
-                          <>
-                            <span className="impression-meta-dot" aria-hidden="true">·</span>
-                            <time dateTime={entry.created_at}>{formattedDate}</time>
-                          </>
-                        )}
-                      </span>
+                          )}
+                          {entry.verified_buyer === true && formattedMonthYear && (
+                            <span className="impression-meta-dot" aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                          {formattedMonthYear && (
+                            <time dateTime={entry.created_at}>
+                              {formattedMonthYear}
+                            </time>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {hasTags && (
-                      <div className="impression-tags-row">
-                        {entry.longevity && (
-                          <span className="impression-tag">
-                            {t.pdpImpressionsLongevity || 'Longevity'}: {entry.longevity}
-                          </span>
-                        )}
-                        {entry.sillage && (
-                          <span className="impression-tag">
-                            {t.pdpImpressionsSillage || 'Sillage'}: {entry.sillage}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    {/* Right Column: Impression */}
+                    <div className="impression-main">
+                      {entry.impression_title && (
+                        <h5 className="impression-card-title">
+                          {entry.impression_title}
+                        </h5>
+                      )}
 
-                    <p className="accordion-note-desc impression-entry-body">
-                      {entry.impression_body}
-                    </p>
+                      <div className="impression-card-rating">
+                        <RatingDisplay value={entry.rating} size={12} />
+                      </div>
+
+                      <p className="impression-card-body">
+                        {entry.impression_body}
+                      </p>
+
+                      {hasSpecs && (
+                        <div className="impression-inline-specs">
+                          {conciseLongevity && (
+                            <span className="impression-spec-item">
+                              <span className="impression-spec-label">
+                                {t.pdpImpressionsLongevity || 'Longevity'}
+                              </span>{' '}
+                              <span className="impression-spec-value">
+                                {conciseLongevity}
+                              </span>
+                            </span>
+                          )}
+                          {conciseLongevity && conciseSillage && (
+                            <span className="impression-spec-sep" aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                          {conciseSillage && (
+                            <span className="impression-spec-item">
+                              <span className="impression-spec-label">
+                                {t.pdpImpressionsSillage || 'Sillage'}
+                              </span>{' '}
+                              <span className="impression-spec-value">
+                                {conciseSillage}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </article>
                 );
               })}

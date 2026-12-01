@@ -3396,25 +3396,28 @@
 /* -------------------------------------------------------------
  * CUSTOMER IMPRESSIONS (Live Supabase Reviews + Inline Composer)
  * ------------------------------------------------------------- */
-.impressions-header-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+.impressions-accordion-header:focus,
+.impressions-share-trigger:focus,
+.impressions-rating-btn:focus,
+.impressions-pill-btn:focus,
+.impressions-submit-btn:focus {
+  outline: none;
 }
 
-.impressions-header-meta {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
-  font-weight: 300;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  color: rgba(20, 15, 15, 0.62);
+.impressions-accordion-header:focus-visible,
+.impressions-share-trigger:focus-visible,
+.impressions-rating-btn:focus-visible,
+.impressions-pill-btn:focus-visible,
+.impressions-submit-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px rgba(20, 15, 15, 0.4);
 }
 
 .impressions-content {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding-bottom: 20px;
+  padding-bottom: 22px;
 }
 
 .impressions-summary-bar {
@@ -3432,26 +3435,26 @@
 }
 
 .impressions-aggregate-score {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 500;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   letter-spacing: 0.02em;
   color: #140F0F;
 }
 
 .impressions-aggregate-count {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
-  font-weight: 200;
-  font-size: 0.8rem;
-  color: rgba(20, 15, 15, 0.65);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.82rem;
+  color: rgba(20, 15, 15, 0.58);
 }
 
 .impressions-muted-note {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
-  font-weight: 200;
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
   font-size: 0.84rem;
   line-height: 1.5;
-  color: rgba(20, 15, 15, 0.65);
+  color: rgba(20, 15, 15, 0.6);
 }
 
 .impressions-stars {
@@ -3470,26 +3473,26 @@
   border: none;
   border-bottom: 1px solid #140F0F;
   padding: 2px 0;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 400;
-  font-size: 0.76rem;
-  letter-spacing: 0.1em;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #140F0F;
   cursor: pointer;
-  transition: opacity 0.2s ease, background-color 0.2s ease;
+  transition: opacity 0.2s ease;
   white-space: nowrap;
 }
 
 .impressions-share-trigger:hover {
-  opacity: 0.65;
+  opacity: 0.6;
 }
 
 .impressions-confirmation {
   background-color: #F5F3EE;
   border: 1px solid rgba(20, 15, 15, 0.14);
   padding: 14px 16px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 300;
   font-size: 0.84rem;
   line-height: 1.55;
@@ -3497,7 +3500,7 @@
 }
 
 .impressions-error-note {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 300;
   font-size: 0.8rem;
   line-height: 1.45;
@@ -3532,7 +3535,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 400;
   font-size: 0.72rem;
   letter-spacing: 0.09em;
@@ -3541,12 +3544,12 @@
 }
 
 .impressions-label-hint {
-  font-weight: 200;
+  font-weight: 300;
   font-style: italic;
   text-transform: none;
   letter-spacing: 0.01em;
   font-size: 0.72rem;
-  color: rgba(20, 15, 15, 0.58);
+  color: rgba(20, 15, 15, 0.55);
 }
 
 .impressions-rating-picker {
@@ -3572,7 +3575,7 @@
 
 .impressions-rating-readout {
   margin-left: 8px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 300;
   font-size: 0.78rem;
   color: rgba(20, 15, 15, 0.72);
@@ -3585,7 +3588,7 @@
   border: 1px solid rgba(20, 15, 15, 0.18);
   border-radius: 0;
   padding: 9px 11px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 300;
   font-size: 0.85rem;
   line-height: 1.45;
@@ -3599,13 +3602,14 @@
   border-color: #140F0F;
 }
 
+.impressions-input::placeholder,
+.impressions-textarea::placeholder {
+  color: rgba(20, 15, 15, 0.42);
+}
+
 .impressions-textarea {
   resize: vertical;
   min-height: 88px;
-}
-
-.impressions-textarea::placeholder {
-  color: rgba(20, 15, 15, 0.42);
 }
 
 .impressions-pill-group {
@@ -3619,7 +3623,7 @@
   border: 1px solid rgba(20, 15, 15, 0.22);
   border-radius: 0;
   padding: 5px 10px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 300;
   font-size: 0.74rem;
   letter-spacing: 0.02em;
@@ -3649,7 +3653,7 @@
   color: #F5F3EE;
   border: 1px solid #140F0F;
   padding: 10px 22px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
   font-weight: 400;
   font-size: 0.74rem;
   letter-spacing: 0.14em;
@@ -3668,46 +3672,58 @@
   cursor: not-allowed;
 }
 
-/* Approved Impressions Entries */
+/* Quiet 2-Column Editorial Impressions List */
 .impressions-list {
-  gap: 18px;
-}
-
-.impression-entry {
-  gap: 6px;
-}
-
-.impression-entry-top {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
+  flex-direction: column;
   width: 100%;
-  gap: 6px 12px;
+  border-top: 1px solid rgba(20, 15, 15, 0.1);
 }
 
-.impression-entry-heading-group {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.impression-card {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(20, 15, 15, 0.1);
+  width: 100%;
 }
 
-.impression-entry-title {
-  margin: 0;
+.impression-card:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+/* Left Column: Attribution */
+.impression-attribution {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.impression-author-line {
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: #140F0F;
+  line-height: 1.45;
+  word-break: break-word;
 }
 
-.impression-entry-meta {
-  display: inline-flex;
-  align-items: center;
+.impression-submeta-line {
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
-  font-weight: 200;
-  font-style: italic;
-  font-size: 0.78rem;
-  color: rgba(20, 15, 15, 0.62);
+  align-items: center;
+  gap: 5px;
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
+  font-size: 12px;
+  font-weight: 300;
+  font-style: normal;
+  color: rgba(20, 15, 15, 0.55);
+  line-height: 1.45;
 }
 
 .impression-meta-dot {
@@ -3715,39 +3731,83 @@
   color: rgba(20, 15, 15, 0.35);
 }
 
-.impression-verified-badge {
-  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
-  font-style: normal;
-  font-weight: 400;
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(20, 15, 15, 0.6);
-  line-height: 1;
+/* Right Column: Impression Content */
+.impression-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
-.impression-tags-row {
+.impression-card-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #140F0F;
+  margin: 0 0 6px 0;
+  line-height: 1.3;
+}
+
+.impression-card-rating {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.impression-card-body {
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
+  font-weight: 300;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: rgba(20, 15, 15, 0.82);
+  max-width: 65ch;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.impression-inline-specs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 12px;
+  font-family: 'Host Grotesk', 'Neue Haas Grotesk', var(--font-sans);
 }
 
-.impression-tag {
-  font-family: 'Neue Haas Grotesk', var(--font-sans);
-  font-weight: 300;
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
+.impression-spec-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.impression-spec-label {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(20, 15, 15, 0.5);
+}
+
+.impression-spec-value {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: #140F0F;
-  background-color: #F5F3EE;
-  border: 1px solid rgba(20, 15, 15, 0.1);
-  padding: 2px 8px;
 }
 
-.impression-entry-body {
-  line-height: 1.65;
-  color: rgba(20, 15, 15, 0.8);
-  white-space: pre-line;
+.impression-spec-sep {
+  color: rgba(20, 15, 15, 0.35);
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .impression-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px 0;
+  }
 }
 
 @media (max-width: 600px) {

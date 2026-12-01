@@ -22,12 +22,21 @@ interface WebhookPayload {
   record?: {
     id?: string;
     reviewer_email?: string;
+    reviewer_location?: string | null;
     product_handle?: string;
     verified_buyer?: boolean;
   };
   id?: string;
   reviewer_email?: string;
+  reviewer_location?: string | null;
   product_handle?: string;
+}
+
+interface ShopifyShippingAddress {
+  city?: string | null;
+  provinceCode?: string | null;
+  country?: string | null;
+  countryCodeV2?: string | null;
 }
 
 interface ShopifyLineItemNode {
@@ -46,6 +55,7 @@ interface ShopifyOrderNode {
   email?: string | null;
   displayFinancialStatus?: string | null;
   cancelledAt?: string | null;
+  shippingAddress?: ShopifyShippingAddress | null;
   lineItems?: {
     edges?: Array<{ node?: ShopifyLineItemNode | null }>;
   } | null;
@@ -70,6 +80,12 @@ const VERIFY_ORDERS_QUERY = `
           email
           displayFinancialStatus
           cancelledAt
+          shippingAddress {
+            city
+            provinceCode
+            country
+            countryCodeV2
+          }
           lineItems(first: 50) {
             edges {
               node {
@@ -138,6 +154,25 @@ async function fetchClientCredentialsToken(
   }
 
   return accessToken;
+}
+
+function formatShippingLocation(
+  address: ShopifyShippingAddress | null | undefined,
+): string | null {
+  if (!address) return null;
+
+  const city = (address.city || '').trim();
+  const provinceCode = (address.provinceCode || '').trim().toUpperCase();
+  const country = (address.country || '').trim();
+  const countryCode = (address.countryCodeV2 || '').trim().toUpperCase();
+
+  if (!city) return null;
+
+  if (countryCode === 'US' || countryCode === 'CA') {
+    return provinceCode ? `${city}, ${provinceCode}` : city;
+  }
+
+  return country ? `${city}, ${country}` : city;
 }
 
 function matchLineItem(
@@ -299,6 +334,7 @@ Deno.serve(async (req: Request) => {
   const orderEdges = shopifyData?.data?.orders?.edges || [];
   let matchedBy: 'product_handle' | 'discovery_set' | null = null;
   let matchedOrderName: string | null = null;
+  let matchedShippingLocation: string | null = null;
 
   for (const edge of orderEdges) {
     const order = edge?.node;
@@ -317,6 +353,7 @@ Deno.serve(async (req: Request) => {
       if (match) {
         matchedBy = match;
         matchedOrderName = order.name || order.id;
+        matchedShippingLocation = formatShippingLocation(order.shippingAddress);
         break;
       }
     }
@@ -333,14 +370,37 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // Update only `verified_buyer = true`, leaving `approved` untouched for manual moderation
+  // Update `verified_buyer = true` (and auto-fill `reviewer_location` only if empty),
+  // leaving `approved` untouched for manual moderation.
   const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  let existingLocation =
+    typeof record?.reviewer_location === 'string'
+      ? record.reviewer_location.trim()
+      : null;
+
+  if (record?.reviewer_location === undefined && matchedShippingLocation) {
+    const { data: currentRow } = await supabaseAdmin
+      .from('customer_impressions')
+      .select('reviewer_location')
+      .eq('id', impressionId)
+      .maybeSingle();
+    existingLocation = (currentRow?.reviewer_location || '').trim();
+  }
+
+  const updateFields: { verified_buyer: boolean; reviewer_location?: string } = {
+    verified_buyer: true,
+  };
+
+  if (!existingLocation && matchedShippingLocation) {
+    updateFields.reviewer_location = matchedShippingLocation;
+  }
+
   const { error: updateError } = await supabaseAdmin
     .from('customer_impressions')
-    .update({ verified_buyer: true })
+    .update(updateFields)
     .eq('id', impressionId);
 
   if (updateError) {
@@ -357,5 +417,6 @@ Deno.serve(async (req: Request) => {
     product_handle: productHandle,
     matched_by: matchedBy,
     matched_order: matchedOrderName,
+    reviewer_location: updateFields.reviewer_location ?? existingLocation ?? null,
   });
 });

@@ -37,7 +37,7 @@ export async function fetchApprovedImpressions(productHandle) {
   const { data, error } = await supabase
     .from('approved_customer_impressions')
     .select(
-      'id, created_at, product_handle, reviewer_name, rating, longevity, sillage, impression_title, impression_body, verified_buyer'
+      'id, created_at, product_handle, reviewer_name, reviewer_location, rating, longevity, sillage, impression_title, impression_body, verified_buyer'
     )
     .eq('product_handle', handle)
     .order('created_at', { ascending: false });
@@ -78,6 +78,7 @@ export async function fetchApprovedImpressions(productHandle) {
  *   productHandle: string,
  *   reviewerName: string,
  *   reviewerEmail: string,
+ *   reviewerLocation?: string | null,
  *   rating: number,
  *   longevity?: string | null,
  *   sillage?: string | null,
@@ -93,6 +94,7 @@ export async function submitCustomerImpression(input) {
   const productHandle = (input.productHandle || '').trim();
   const reviewerName = (input.reviewerName || '').trim();
   const reviewerEmail = (input.reviewerEmail || '').trim().toLowerCase();
+  const reviewerLocation = input.reviewerLocation ? input.reviewerLocation.trim() : null;
   const rating = Number(input.rating);
   const longevity = input.longevity ? input.longevity.trim() : null;
   const sillage = input.sillage ? input.sillage.trim() : null;
@@ -107,6 +109,9 @@ export async function submitCustomerImpression(input) {
   }
   if (!EMAIL_PATTERN.test(reviewerEmail) || reviewerEmail.length > 254) {
     throw new Error('Please enter a valid email address.');
+  }
+  if (reviewerLocation && reviewerLocation.length > 120) {
+    throw new Error('Location must be 120 characters or fewer.');
   }
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new Error('Please select a rating between 1 and 5.');
@@ -125,6 +130,7 @@ export async function submitCustomerImpression(input) {
       product_handle: productHandle,
       reviewer_name: reviewerName,
       reviewer_email: reviewerEmail,
+      reviewer_location: reviewerLocation || null,
       rating,
       longevity: longevity || null,
       sillage: sillage || null,
