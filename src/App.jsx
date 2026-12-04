@@ -44,6 +44,21 @@ const PAGE_ROUTES = {
   masculine: '/masculine'
 };
 
+const SITE_ORIGIN = 'https://www.mirallperfums.com';
+const DEFAULT_META_DESCRIPTION =
+  'MIRALL — High-end fragrances inspired by the slow living, sun-drenched stones, and turquoise coves of the Balearic Islands. Refined luxury, crafted in Spain.';
+
+const getProductHandleFromPath = (path) => {
+  const cleanPath = (path || (typeof window !== 'undefined' ? window.location.pathname : '/')).replace(/\/+$/, '');
+  const match = cleanPath.match(/^\/product\/([^/]+)$/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).toLowerCase();
+  } catch {
+    return match[1].toLowerCase();
+  }
+};
+
 const getPageFromPath = (path) => {
   const cleanPath = (path || (typeof window !== 'undefined' ? window.location.pathname : '/')).replace(/\/$/, '').toLowerCase();
   if (cleanPath === '/our-story' || cleanPath === '/about') return 'our-story';
@@ -471,7 +486,18 @@ function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      const page = getPageFromPath(window.location.pathname);
+      const path = window.location.pathname;
+      const productHandle = getProductHandleFromPath(path);
+      if (productHandle) {
+        const matched = productsRef.current.find(
+          (p) => (p.handle || '').toLowerCase() === productHandle
+        );
+        if (matched && openProductDetailsRef.current) {
+          openProductDetailsRef.current(matched, { updateUrl: false });
+          return;
+        }
+      }
+      const page = getPageFromPath(path);
       setCurrentPage(page);
       setSelectedProduct(null);
     };
@@ -495,6 +521,8 @@ function App() {
   }, []);
 
   const [products, setProducts] = useState([]);
+  const productsRef = React.useRef([]);
+  const openProductDetailsRef = React.useRef(null);
   const [cart, setCart] = useState([]);
   const [shopifyCheckoutUrl, setShopifyCheckoutUrl] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
@@ -502,13 +530,18 @@ function App() {
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   useEffect(() => {
-    if (selectedProduct && selectedProduct.title) {
-      const match = selectedProduct.title.match(/^(?:No|NO|Nº)\s*\d+\s*[-–—:]?\s*(.*)$/i);
-      const prodName = (match ? match[1] : selectedProduct.title).trim().toUpperCase();
-      document.title = `MIRALL | ${prodName}`;
-      return;
-    }
+    productsRef.current = products;
+  }, [products]);
 
+  const closeProductDetails = useCallback(() => {
+    setSelectedProduct(null);
+    if (typeof window !== 'undefined' && getProductHandleFromPath(window.location.pathname)) {
+      const returnPath = PAGE_ROUTES[currentPage] || '/';
+      window.history.pushState({ page: currentPage }, '', returnPath);
+    }
+  }, [currentPage]);
+
+  useEffect(() => {
     const pageTitles = {
       home: 'MIRALL | OFFICIAL USA SITE',
       general: 'MIRALL | GENERAL',
@@ -521,7 +554,36 @@ function App() {
       masculine: 'MIRALL | MASCULINE'
     };
 
-    document.title = pageTitles[currentPage] || 'MIRALL | OFFICIAL USA SITE';
+    if (selectedProduct && selectedProduct.title) {
+      const match = selectedProduct.title.match(/^(?:No|NO|Nº)\s*\d+\s*[-–—:]?\s*(.*)$/i);
+      const prodName = (match ? match[1] : selectedProduct.title).trim().toUpperCase();
+      document.title = `MIRALL | ${prodName}`;
+    } else {
+      document.title = pageTitles[currentPage] || 'MIRALL | OFFICIAL USA SITE';
+    }
+
+    if (typeof document !== 'undefined') {
+      const canonicalPath = selectedProduct?.handle
+        ? `/product/${selectedProduct.handle}`
+        : (PAGE_ROUTES[currentPage] || '/');
+      const canonicalHref = `${SITE_ORIGIN}${canonicalPath}`;
+
+      let canonicalLink = document.querySelector('link[rel="canonical"]');
+      if (!canonicalLink) {
+        canonicalLink = document.createElement('link');
+        canonicalLink.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonicalLink);
+      }
+      canonicalLink.setAttribute('href', canonicalHref);
+
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) {
+        metaDesc.setAttribute(
+          'content',
+          selectedProduct?.description ? selectedProduct.description : DEFAULT_META_DESCRIPTION
+        );
+      }
+    }
   }, [currentPage, selectedProduct]);
   const isModalDiscoverySet = selectedProduct && (selectedProduct.id === 'mirall-prod-11' || selectedProduct.id === 'mirall-prod-12');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -984,6 +1046,18 @@ function App() {
         const prodData = await shopifyService.getProducts();
         setProducts(prodData);
 
+        if (typeof window !== 'undefined') {
+          const initialHandle = getProductHandleFromPath(window.location.pathname);
+          if (initialHandle) {
+            const matched = prodData.find(
+              (p) => (p.handle || '').toLowerCase() === initialHandle
+            );
+            if (matched && openProductDetailsRef.current) {
+              openProductDetailsRef.current(matched, { updateUrl: false });
+            }
+          }
+        }
+
         const storedCartId = shopifyService.getStoredCartId();
         if (storedCartId) {
           const existingCart = await shopifyService.getCart(storedCartId);
@@ -1011,8 +1085,9 @@ function App() {
     }
   }, [cartOpen, selectedProduct, menuOpen]);
 
-  // Handle open product details (with live handle refresh from Shopify Storefront API)
-  const openProductDetails = async (product) => {
+  // Handle open product details (with live handle refresh + /product/:handle URL sync)
+  const openProductDetails = async (product, { updateUrl = true } = {}) => {
+    if (!product) return;
     setSelectedProduct(product);
     setActiveImageIndex(0);
     setSelectedVariant(product.variants[0] || null);
@@ -1024,6 +1099,17 @@ function App() {
       olfactoryNotes: false,
       customerImpressions: false
     });
+
+    if (updateUrl && product.handle && typeof window !== 'undefined') {
+      const targetProductPath = `/product/${product.handle}`;
+      if (window.location.pathname !== targetProductPath) {
+        window.history.pushState(
+          { page: currentPage, productHandle: product.handle },
+          '',
+          targetProductPath
+        );
+      }
+    }
 
     if (product?.handle) {
       const liveProd = await shopifyService.getProductByHandle(product.handle);
@@ -1041,6 +1127,7 @@ function App() {
       }
     }
   };
+  openProductDetailsRef.current = openProductDetails;
 
   const [nuvolTouchStartX, setNuvolTouchStartX] = useState(null);
 
@@ -1068,7 +1155,7 @@ function App() {
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setSelectedProduct(null);
+        closeProductDetails();
         return;
       }
       if (!isFragranceProduct(selectedProduct)) return;
@@ -1084,7 +1171,7 @@ function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedProduct]);
+  }, [selectedProduct, closeProductDetails]);
 
   // Add to cart (optimistic UI + live Shopify cartCreate / cartLinesAdd)
   const addToCart = async (product, variant, qty, chosenSample = '') => {
@@ -1129,7 +1216,7 @@ function App() {
       }
     });
 
-    setSelectedProduct(null);
+    closeProductDetails();
     setCartOpen(true);
 
     try {
@@ -2422,7 +2509,7 @@ function App() {
       {selectedProduct && (
         <div 
           className={`modal-overlay ${isFragranceProduct(selectedProduct) ? 'has-tall-pdp' : ''}`} 
-          onClick={() => setSelectedProduct(null)}
+          onClick={closeProductDetails}
         >
           <div 
             className={`modal-container ${isFragranceProduct(selectedProduct) ? 'modal-nuvol-container' : ''}`} 
@@ -2431,7 +2518,7 @@ function App() {
             <button 
               type="button" 
               className="modal-close-btn" 
-              onClick={() => setSelectedProduct(null)}
+              onClick={closeProductDetails}
               aria-label="Close product details"
               title="Close"
             >
