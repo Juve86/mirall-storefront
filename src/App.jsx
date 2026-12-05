@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   shopifyService,
+  INITIAL_PRODUCTS,
   SAMPLE_FRAGRANCE_OPTIONS,
   SELECT_SAMPLE_LABEL,
   NO_SAMPLE_VALUE,
@@ -45,8 +46,20 @@ const PAGE_ROUTES = {
 };
 
 const SITE_ORIGIN = 'https://www.mirallperfums.com';
+const DEFAULT_SITE_TITLE =
+  'MIRALL Perfumes | Official Site — Luxury Balearic Fragrances';
 const DEFAULT_META_DESCRIPTION =
-  'MIRALL — High-end fragrances inspired by the slow living, sun-drenched stones, and turquoise coves of the Balearic Islands. Refined luxury, crafted in Spain.';
+  'MIRALL Perfumes — High-concentration 25% Aigua de Perfum fragrances crafted in California and inspired by the sun-drenched stone, coves, and slow living of the Balearic Islands.';
+
+const getScentDisplayName = (title = '') => {
+  const match = title.match(/^(?:No|NO|Nº)\s*\d+\s*[-–—:]?\s*(.*)$/i);
+  return (match ? match[1] : title).trim();
+};
+
+const isStagingHostname = (hostname = '') => {
+  const normalized = hostname.trim().toLowerCase();
+  return normalized.endsWith('.pages.dev') || normalized.endsWith('.myshopify.com');
+};
 
 const getProductHandleFromPath = (path) => {
   const cleanPath = (path || (typeof window !== 'undefined' ? window.location.pathname : '/')).replace(/\/+$/, '');
@@ -520,14 +533,22 @@ function App() {
     return () => mediaQuery.removeEventListener('change', updateFavicon);
   }, []);
 
-  const [products, setProducts] = useState([]);
-  const productsRef = React.useRef([]);
+  const [products, setProducts] = useState(() => INITIAL_PRODUCTS);
+  const productsRef = React.useRef(INITIAL_PRODUCTS);
   const openProductDetailsRef = React.useRef(null);
   const [cart, setCart] = useState([]);
   const [shopifyCheckoutUrl, setShopifyCheckoutUrl] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const initialHandle = getProductHandleFromPath(window.location.pathname);
+    if (!initialHandle) return null;
+    return (
+      INITIAL_PRODUCTS.find((p) => (p.handle || '').toLowerCase() === initialHandle) ||
+      null
+    );
+  });
 
   useEffect(() => {
     productsRef.current = products;
@@ -541,25 +562,38 @@ function App() {
     }
   }, [currentPage]);
 
+  // Prevent staging/preview hostnames (*.pages.dev, *.myshopify.com) from competing in search
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (!isStagingHostname(window.location.hostname)) return;
+
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', 'noindex, nofollow');
+  }, []);
+
   useEffect(() => {
     const pageTitles = {
-      home: 'MIRALL | OFFICIAL USA SITE',
-      general: 'MIRALL | GENERAL',
-      privacy: 'MIRALL | PRIVACY',
-      contact: 'MIRALL | CONTACT',
-      store: 'MIRALL | STORE',
-      'our-story': 'MIRALL | OUR STORY',
-      about: 'MIRALL | OUR STORY',
-      feminine: 'MIRALL | FEMININE',
-      masculine: 'MIRALL | MASCULINE'
+      home: DEFAULT_SITE_TITLE,
+      general: 'General Information — MIRALL Perfumes',
+      privacy: 'Privacy Policy — MIRALL Perfumes',
+      contact: 'Contact — MIRALL Perfumes',
+      store: 'Store — MIRALL Perfumes',
+      'our-story': 'Our Story — MIRALL Perfumes',
+      about: 'Our Story — MIRALL Perfumes',
+      feminine: 'Feminine Collection — MIRALL Perfumes | Aigua de Perfum',
+      masculine: 'Masculine Collection — MIRALL Perfumes | Aigua de Perfum'
     };
 
     if (selectedProduct && selectedProduct.title) {
-      const match = selectedProduct.title.match(/^(?:No|NO|Nº)\s*\d+\s*[-–—:]?\s*(.*)$/i);
-      const prodName = (match ? match[1] : selectedProduct.title).trim().toUpperCase();
-      document.title = `MIRALL | ${prodName}`;
+      const scentName = getScentDisplayName(selectedProduct.title);
+      document.title = `${scentName} — MIRALL Perfumes | Aigua de Perfum`;
     } else {
-      document.title = pageTitles[currentPage] || 'MIRALL | OFFICIAL USA SITE';
+      document.title = pageTitles[currentPage] || DEFAULT_SITE_TITLE;
     }
 
     if (typeof document !== 'undefined') {
@@ -587,7 +621,7 @@ function App() {
   }, [currentPage, selectedProduct]);
   const isModalDiscoverySet = selectedProduct && (selectedProduct.id === 'mirall-prod-11' || selectedProduct.id === 'mirall-prod-12');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedVariant, setSelectedVariant] = useState(null);
+  const [selectedVariant, setSelectedVariant] = useState(() => selectedProduct?.variants?.[0] || null);
   const [quantity, setQuantity] = useState(1);
   const [selectedSample, setSelectedSample] = useState('');
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);

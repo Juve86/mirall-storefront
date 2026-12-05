@@ -1,3 +1,36 @@
+/
+  Content-Language: en-US
+
+/index.html
+  Content-Language: en-US
+
+/feminine
+  Content-Language: en-US
+
+/masculine
+  Content-Language: en-US
+
+/our-story
+  Content-Language: en-US
+
+/about
+  Content-Language: en-US
+
+/store
+  Content-Language: en-US
+
+/general
+  Content-Language: en-US
+
+/contact
+  Content-Language: en-US
+
+/privacy
+  Content-Language: en-US
+
+/product/*
+  Content-Language: en-US
+
 /MMW-2.mp3
   Accept-Ranges: bytes
   Cache-Control: public, max-age=31536000, immutable

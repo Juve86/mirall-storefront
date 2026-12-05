@@ -72,7 +72,7 @@ if (isLiveMode) {
 // -------------------------------------------------------------
 // 1. MOCK DATA FOR MIRALL FRAGRANCES (10 Perfumes & 2 Sets)
 // -------------------------------------------------------------
-const MOCK_PRODUCTS = [
+export const INITIAL_PRODUCTS = [
   {
     id: 'mirall-prod-1',
     title: 'No 1 - Dolç Fosc',
@@ -326,6 +326,8 @@ const MOCK_PRODUCTS = [
     variants: [{ id: 'gid://shopify/ProductVariant/67877166219360', title: '5 × 2ml', price: { amount: '48.0', currencyCode: 'USD' }, availableForSale: true }]
   }
 ];
+
+const MOCK_PRODUCTS = INITIAL_PRODUCTS;
 
 const MOCK_COLLECTIONS = [
   {

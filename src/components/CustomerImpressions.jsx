@@ -7,7 +7,8 @@ import {
   SILLAGE_OPTIONS,
 } from '../services/reviews';
 
-const JSON_LD_SCRIPT_ID = 'mirall-product-aggregate-rating-jsonld';
+const SITE_ORIGIN = 'https://www.mirallperfums.com';
+const JSON_LD_SCRIPT_ID = 'mirall-product-jsonld';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const LOCALE_MAP = {
@@ -39,10 +40,7 @@ function formatConciseSpecValue(value) {
 function resolveAbsoluteUrl(url) {
   if (!url) return '';
   if (/^https?:\/\//i.test(url)) return url;
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}${url.startsWith('/') ? '' : '/'}${url}`;
-  }
-  return url;
+  return `${SITE_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
 function RatingGlyph({ filled, half = false, size = 12 }) {
@@ -180,7 +178,8 @@ export function CustomerImpressions({
     };
   }, [productHandle]);
 
-  // Dynamically inject valid AggregateRating JSON-LD into <head> ONLY when >= 1 approved impression exists
+  // Dynamically inject valid Product JSON-LD into <head> on every product page,
+  // attaching AggregateRating only when >= 1 approved impression exists.
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
 
@@ -193,18 +192,15 @@ export function CustomerImpressions({
 
     removeExistingScript();
 
-    if (!product || !productHandle || totalCount < 1 || averageRating === null) {
+    if (!product || !productHandle) {
       return removeExistingScript;
     }
 
+    const canonicalUrl = `${SITE_ORIGIN}/product/${productHandle}`;
     const priceAmount =
       selectedVariant?.price?.amount ||
       product.priceRange?.minVariantPrice?.amount ||
       null;
-    const priceCurrency =
-      selectedVariant?.price?.currencyCode ||
-      product.priceRange?.minVariantPrice?.currencyCode ||
-      'USD';
     const isAvailable =
       selectedVariant?.availableForSale !== undefined
         ? Boolean(selectedVariant.availableForSale)
@@ -221,18 +217,17 @@ export function CustomerImpressions({
       ...(product.description ? { description: product.description } : {}),
       sku: productHandle,
       ...(imageUrls.length > 0 ? { image: imageUrls } : {}),
-      ...(typeof window !== 'undefined' && window.location?.href
-        ? { url: window.location.href }
-        : {}),
+      url: canonicalUrl,
       brand: {
         '@type': 'Brand',
-        name: 'MIRALL',
+        name: 'MIRALL Perfumes',
       },
       ...(priceAmount !== null
         ? {
             offers: {
               '@type': 'Offer',
-              priceCurrency,
+              url: canonicalUrl,
+              priceCurrency: 'USD',
               price: Number.parseFloat(priceAmount).toFixed(2),
               availability: isAvailable
                 ? 'https://schema.org/InStock'
@@ -240,13 +235,17 @@ export function CustomerImpressions({
             },
           }
         : {}),
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: Number(averageRating.toFixed(1)),
-        reviewCount: totalCount,
-        bestRating: 5,
-        worstRating: 1,
-      },
+      ...(totalCount >= 1 && averageRating !== null
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: Number(averageRating.toFixed(1)),
+              reviewCount: totalCount,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          }
+        : {}),
     };
 
     const script = document.createElement('script');
